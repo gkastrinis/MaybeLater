@@ -244,6 +244,19 @@ button.ghost:hover {
 }
 
 .zone-field .special-add-card {
+    background: linear-gradient(
+        135deg,
+        #ff4d4d 0%,
+        #ff9f40 18%,
+        #ffe066 34%,
+        #63e6be 50%,
+        #74c0fc 66%,
+        #b197fc 82%,
+        #ff6bcb 100%
+    );
+}
+
+.special-add-card {
     border-color: #f4f4f7;
     background: linear-gradient(
         135deg,
@@ -258,22 +271,22 @@ button.ghost:hover {
     cursor: pointer;
 }
 
-.zone-field .special-add-card:hover {
+.special-add-card:hover {
     filter: brightness(1.05);
 }
 
-.zone-field .special-add-card .card-icon {
+.special-add-card .card-icon {
     border-color: #f4f4f7;
     background: rgba(20, 22, 32, 0.24);
     font-size: 64px;
 }
 
-.zone-field .special-add-card .card-title {
+.special-add-card .card-title {
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.zone-field .special-add-card .card-actions span {
+.special-add-card .card-actions span {
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     font-size: 40px;
@@ -484,29 +497,88 @@ button.ghost:hover {
 }
 
 .new-card-modal {
-    border: 1px solid var(--deck);
-    background: var(--panel);
-    padding: 12px;
-}
-
-.new-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-}
-
-.new-card-header h3 {
-    margin: 0;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
+    border: none;
+    background: transparent;
+    padding: 0;
+    width: min(420px, 94vw);
+    height: auto;
+    max-height: 88vh;
+    overflow: visible;
+    box-shadow: none;
 }
 
 .new-card-form {
     display: grid;
     gap: 8px;
+}
+
+.new-card-rainbow-form {
+    margin: 0;
+    display: grid;
+    justify-items: center;
+}
+
+.new-card-rainbow-card {
+    width: min(360px, 100%);
+    min-height: 520px;
+    height: 520px;
+    border-width: 2px;
+}
+
+.new-card-rainbow-head {
+    align-items: center;
+}
+
+.new-card-title-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #f4f4f7;
+    background: rgba(20, 22, 32, 0.28);
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.new-card-title-input::placeholder {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.new-card-kind-select {
+    min-width: 138px;
+    border: 1px solid #f4f4f7;
+    background: rgba(20, 22, 32, 0.28);
+    color: #ffffff;
+}
+
+.new-card-rainbow-card .card-icon {
+    font-size: 120px;
+}
+
+.new-card-image-field-wrap {
+    padding: 14px;
+}
+
+.new-card-image-input {
+    width: 100%;
+    border: 1px solid #f4f4f7;
+    background: rgba(20, 22, 32, 0.28);
+    color: #ffffff;
+    font-size: 16px;
+}
+
+.new-card-image-input::placeholder {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.new-card-rainbow-card .card-actions {
+    justify-content: space-between;
+    padding: 6px 12px;
+}
+
+.new-card-rainbow-card .card-actions button {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .kind-button-group {

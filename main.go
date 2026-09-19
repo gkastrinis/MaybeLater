@@ -23,7 +23,6 @@ func main() {
 	http.HandleFunc("/card/search", SearchCardMedia)
 	http.HandleFunc("/cards/add", AddCard)
 	http.HandleFunc("/cards/add-from-search", AddCardFromSearch)
-	http.HandleFunc("/cards/mock", GenerateMockCards)
 	http.HandleFunc("/deck/view", ViewDeck)
 	http.HandleFunc("/discard/view", ViewDiscardPile)
 	http.HandleFunc("/card/move", MoveCard)
