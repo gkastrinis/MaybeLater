@@ -1,0 +1,100 @@
+<section class="modal-overlay">
+    <div class="modal-backdrop"
+        hx-get="/card/new?close=1"
+        hx-target="#modal-root"
+        hx-swap="innerHTML"></div>
+
+    <div class="modal-shell modal-shell-small new-card-modal">
+        <div class="new-card-header">
+            <h3>New Card</h3>
+            <button
+                type="button"
+                class="ghost"
+                hx-get="/card/new?close=1"
+                hx-target="#modal-root"
+                hx-swap="innerHTML">
+                ×
+            </button>
+        </div>
+
+        <div class="manual-divider">Manual</div>
+
+        <form
+            class="new-card-form"
+            hx-post="/cards/add"
+            hx-target="#board"
+            hx-swap="innerHTML"
+            hx-on::after-request="document.getElementById('modal-root').innerHTML = ''">
+            <input
+                name="title"
+                placeholder="Title"
+                required>
+
+            <fieldset class="kind-button-group">
+                <legend>Kind</legend>
+                <input id="manual-kind-game" type="radio" name="kind" value="game" checked>
+                <label for="manual-kind-game" title="Game">🎮</label>
+
+                <input id="manual-kind-book" type="radio" name="kind" value="book">
+                <label for="manual-kind-book" title="Book">📚</label>
+
+                <input id="manual-kind-series" type="radio" name="kind" value="series">
+                <label for="manual-kind-series" title="Series">📺</label>
+
+                <input id="manual-kind-movie" type="radio" name="kind" value="movie">
+                <label for="manual-kind-movie" title="Movie">🎬</label>
+            </fieldset>
+
+            <input
+                name="icon"
+                placeholder="Image URL (optional)">
+
+            <div class="new-card-actions">
+                <button type="submit" name="target_zone" value="deck">Add to Deck</button>
+                <button type="submit" name="target_zone" value="hand">Add to Hand</button>
+            </div>
+        </form>
+
+        <div class="manual-divider">Search</div>
+
+        <form
+            class="new-card-form"
+            hx-get="/card/search"
+            hx-target="#media-search-results"
+            hx-swap="innerHTML">
+            <input
+                name="query"
+                placeholder="Search title online"
+                required
+                autofocus>
+
+            <fieldset class="kind-button-group">
+                <legend>Kind</legend>
+                <input id="search-kind-game" type="radio" name="kind" value="game" checked>
+                <label for="search-kind-game" title="Game">🎮</label>
+
+                <input id="search-kind-book" type="radio" name="kind" value="book">
+                <label for="search-kind-book" title="Book">📚</label>
+
+                <input id="search-kind-series" type="radio" name="kind" value="series">
+                <label for="search-kind-series" title="Series">📺</label>
+
+                <input id="search-kind-movie" type="radio" name="kind" value="movie">
+                <label for="search-kind-movie" title="Movie">🎬</label>
+            </fieldset>
+
+            <button type="submit">Search</button>
+        </form>
+
+        <div id="media-search-results" class="media-search-results"></div>
+
+        <form
+            class="new-card-secondary"
+            hx-post="/cards/mock"
+            hx-target="#board"
+            hx-swap="innerHTML"
+            hx-on::after-request="document.getElementById('modal-root').innerHTML = ''">
+            <button class="ghost" type="submit">Generate Mock Cards</button>
+        </form>
+    </div>
+</section>

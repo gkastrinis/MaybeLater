@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maybe Later</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🧸%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/style.css?v=3">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body>
+<main
+    id="board"
+    hx-get="/cards"
+    hx-trigger="load">
+</main>
+
+<div id="modal-root"></div>
+
+<script>
+const imageCachePrefix = "cardlog-image-cache:v1:";
+const maxCachedImageChars = 450000;
+
+function imageCacheKey(url) {
+    return imageCachePrefix + encodeURIComponent(url);
+}
+
+function blobToDataURL(blob) {
+    return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onloadend = function () {
+            const result = typeof reader.result === "string" ? reader.result : "";
+            resolve(result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+
+async function hydrateCachedImage(img) {
+    if (!img) return;
+
+    const originalSrc = img.dataset.originalSrc || img.getAttribute("src");
+    if (!originalSrc) return;
+
+    img.dataset.originalSrc = originalSrc;
+
+    const key = imageCacheKey(originalSrc);
+    const cached = localStorage.getItem(key);
+    if (cached) {
+        img.src = cached;
+        return;
+    }
+
+    try {
+        const response = await fetch(originalSrc, {mode: "cors"});
+        if (!response.ok) return;
+
+        const blob = await response.blob();
+        const dataURL = await blobToDataURL(blob);
+        if (!dataURL || dataURL.length > maxCachedImageChars) return;
+
+        localStorage.setItem(key, dataURL);
+        if (img.dataset.originalSrc === originalSrc) {
+            img.src = dataURL;
+        }
+    } catch {
+        // Keep original remote URL when fetch/caching fails.
+    }
+}
+
+function syncCachedImages(root) {
+    const scope = root || document;
+    const imgs = scope.querySelectorAll("img[data-cache-local='true']");
+    imgs.forEach(function (img) {
+        hydrateCachedImage(img);
+    });
+}
+
+function syncTruncatedTitleTooltip(node) {
+    if (!node) return;
+
+    const isTruncated = node.scrollWidth > node.clientWidth;
+    const fullTitle = node.dataset.fullTitle || node.textContent || "";
+
+    if (isTruncated) {
+        node.setAttribute("title", fullTitle.trim());
+        return;
+    }
+
+    node.removeAttribute("title");
+}
+
+function syncAllTruncatedTitleTooltips(root) {
+    const scope = root || document;
+    const titles = scope.querySelectorAll(".card-title[data-full-title], .pile-card-title[data-full-title]");
+    titles.forEach(syncTruncatedTitleTooltip);
+}
+
+document.addEventListener("mouseover", function (event) {
+    const titleNode = event.target.closest(".card-title[data-full-title], .pile-card-title[data-full-title]");
+    if (titleNode) {
+        syncTruncatedTitleTooltip(titleNode);
+    }
+});
+
+window.addEventListener("resize", function () {
+    syncAllTruncatedTitleTooltips(document);
+});
+
+document.body.addEventListener("htmx:afterSwap", function (event) {
+    const target = event.detail?.target || document;
+    syncAllTruncatedTitleTooltips(target);
+    syncCachedImages(target);
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+    syncAllTruncatedTitleTooltips(document);
+    syncCachedImages(document);
+});
+</script>
+
+</body>
+</html>

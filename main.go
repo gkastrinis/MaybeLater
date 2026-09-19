@@ -1,0 +1,43 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+)
+
+func main() {
+	if err := InitDB(); err != nil {
+		log.Fatal(err)
+	}
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	http.HandleFunc("/", Home)
+	http.HandleFunc("/cards", CardsBoard)
+	http.HandleFunc("/card/new", NewCardModal)
+	http.HandleFunc("/card/search", SearchCardMedia)
+	http.HandleFunc("/cards/add", AddCard)
+	http.HandleFunc("/cards/add-from-search", AddCardFromSearch)
+	http.HandleFunc("/cards/mock", GenerateMockCards)
+	http.HandleFunc("/deck/view", ViewDeck)
+	http.HandleFunc("/discard/view", ViewDiscardPile)
+	http.HandleFunc("/card/move", MoveCard)
+	http.HandleFunc("/card/delete", DeleteCard)
+
+	http.Handle(
+		"/static/",
+		http.StripPrefix(
+			"/static/",
+			http.FileServer(http.Dir("static")),
+		),
+	)
+
+	addr := fmt.Sprintf(":%s", port)
+	log.Printf("Listening on %s", addr)
+	log.Fatal(http.ListenAndServe(addr, nil))
+}

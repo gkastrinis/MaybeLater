@@ -1,0 +1,34 @@
+{{if .Error}}
+<p class="empty">{{.Error}}</p>
+{{else if .Results}}
+<div class="media-results-grid">
+    {{range .Results}}
+    <article class="media-result-card">
+        <div class="media-result-art">
+            {{if .ImageURL}}
+            <img src="{{.ImageURL}}" alt="{{.Title}}">
+            {{else}}
+            <span>{{.Icon}}</span>
+            {{end}}
+        </div>
+        <div class="media-result-title">{{.Title}}</div>
+        <div class="media-result-meta">{{if .Subtitle}}{{.Subtitle}}{{else}}{{.Source}}{{end}}</div>
+        <form
+            hx-post="/cards/add-from-search"
+            hx-target="#board"
+            hx-swap="innerHTML"
+            hx-on::after-request="document.getElementById('modal-root').innerHTML = ''">
+            <input type="hidden" name="title" value="{{.Title}}">
+            <input type="hidden" name="kind" value="{{.Kind}}">
+            <input type="hidden" name="icon" value="{{.Icon}}">
+            <input type="hidden" name="image_url" value="{{.ImageURL}}">
+            <input type="hidden" name="source" value="{{.Source}}">
+            <input type="hidden" name="external_id" value="{{.ExternalID}}">
+            <button type="submit">Add</button>
+        </form>
+    </article>
+    {{end}}
+</div>
+{{else}}
+<p class="empty">No results found.</p>
+{{end}}

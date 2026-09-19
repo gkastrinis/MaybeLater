@@ -1,0 +1,61 @@
+<section class="modal-overlay">
+    <div class="modal-backdrop"
+        hx-get="/deck/view?close=1"
+        hx-target="#modal-root"
+        hx-swap="innerHTML"></div>
+
+    <div class="modal-shell deck-inspector">
+        <div class="deck-inspector-header">
+            <h3>Deck</h3>
+        <button
+            type="button"
+            class="ghost"
+            hx-get="/deck/view?close=1"
+            hx-target="#modal-root"
+            hx-swap="innerHTML">
+            ×
+        </button>
+    </div>
+
+    <div class="deck-inspector-grid">
+        {{range .Cards}}
+        <article class="card">
+            <div class="card-head">
+                <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
+                <div class="card-kind-icon" title="{{.Kind}}">
+                    {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else}}🎴{{end}}
+                </div>
+            </div>
+            <div class="card-icon">
+                {{if .ImageURL}}
+                <img src="{{.ImageURL}}" alt="{{.Title}}">
+                {{else}}
+                {{.Icon}}
+                {{end}}
+            </div>
+            <div class="card-actions">
+                <form
+                    hx-post="/card/move"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="hidden" name="action" value="draw">
+                    <button type="submit" title="Draw to hand">🤌</button>
+                </form>
+                <form
+                    hx-post="/card/delete" hx-confirm="Delete '{{.Title}}'?"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <button type="submit" title="Delete">❌</button>
+                </form>
+            </div>
+        </article>
+        {{else}}
+        <p class="empty">No cards in deck.</p>
+        {{end}}
+    </div>
+    </div>
+</section>
