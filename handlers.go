@@ -1,23 +1,18 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
 	"html/template"
-	"io"
 	"log"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 )
 
 var (
 	indexTemplate            = template.Must(template.ParseFiles("templates/index.html"))
 	boardTemplate            = template.Must(template.ParseFiles("templates/board.html"))
 	newCardModalTemplate     = template.Must(template.ParseFiles("templates/new_card_modal.html"))
-	mediaSearchTemplate      = template.Must(template.ParseFiles("templates/media_search_results.html"))
 	deckInspectorTemplate    = template.Must(template.ParseFiles("templates/deck_inspector.html"))
 	discardInspectorTemplate = template.Must(template.ParseFiles("templates/discard_inspector.html"))
 )
@@ -26,16 +21,6 @@ const (
 	handLimit  = 7
 	fieldLimit = 4
 )
-
-type MediaSearchResult struct {
-	Title      string
-	Kind       string
-	Icon       string
-	ImageURL   string
-	Source     string
-	ExternalID string
-	Subtitle   string
-}
 
 func Home(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -82,48 +67,6 @@ func NewCardModal(w http.ResponseWriter, r *http.Request) {
 
 	if err := newCardModalTemplate.Execute(w, nil); err != nil {
 		log.Printf("render new card modal: %v", err)
-	}
-}
-
-func SearchCardMedia(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	query := strings.TrimSpace(r.URL.Query().Get("query"))
-	kind := normalizeKind(r.URL.Query().Get("kind"))
-
-	if query == "" {
-		if err := mediaSearchTemplate.Execute(w, struct {
-			Results []MediaSearchResult
-			Error   string
-		}{Error: "Enter a title to search."}); err != nil {
-			log.Printf("render empty search: %v", err)
-		}
-		return
-	}
-
-	results, err := fetchMediaResults(kind, query)
-	if err != nil {
-		if renderErr := mediaSearchTemplate.Execute(w, struct {
-			Results []MediaSearchResult
-			Error   string
-		}{
-			Error: err.Error(),
-		}); renderErr != nil {
-			log.Printf("render media search error: %v", renderErr)
-		}
-		return
-	}
-
-	if err := mediaSearchTemplate.Execute(w, struct {
-		Results []MediaSearchResult
-		Error   string
-	}{
-		Results: results,
-	}); err != nil {
-		log.Printf("render media search: %v", err)
 	}
 }
 
@@ -176,41 +119,10 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 		icon = defaultIconForKind(kind)
 	}
 
-	err := insertCardToZone(title, kind, icon, imageURL, "manual", "", targetZone)
+	err := insertCardToZone(title, kind, icon, imageURL, targetZone)
 	if err != nil {
 		http.Error(w, "Failed to add card", http.StatusInternalServerError)
 		log.Printf("insert card: %v", err)
-		return
-	}
-
-	renderBoard(w)
-}
-
-func AddCardFromSearch(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	title := strings.TrimSpace(r.FormValue("title"))
-	kind := normalizeKind(r.FormValue("kind"))
-	icon := strings.TrimSpace(r.FormValue("icon"))
-	imageURL := strings.TrimSpace(r.FormValue("image_url"))
-	source := strings.TrimSpace(r.FormValue("source"))
-	externalID := strings.TrimSpace(r.FormValue("external_id"))
-
-	if title == "" || kind == "" {
-		http.Error(w, "Invalid media selection", http.StatusBadRequest)
-		return
-	}
-
-	if icon == "" {
-		icon = defaultIconForKind(kind)
-	}
-
-	if err := insertCard(title, kind, icon, imageURL, source, externalID); err != nil {
-		http.Error(w, "Failed to add selected card", http.StatusInternalServerError)
-		log.Printf("insert selected card: %v", err)
 		return
 	}
 
@@ -228,7 +140,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(source, ''), COALESCE(external_id, ''), zone
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		WHERE zone = ?
 		ORDER BY updated_at DESC, id DESC
@@ -242,7 +154,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	cards := []Card{}
 	for rows.Next() {
 		var card Card
-		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Source, &card.ExternalID, &card.Zone); err != nil {
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone); err != nil {
 			http.Error(w, "Failed to load discard pile", http.StatusInternalServerError)
 			return
 		}
@@ -257,8 +169,10 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 
 	data := struct {
 		Cards []Card
+		Count int
 	}{
 		Cards: cards,
+		Count: len(cards),
 	}
 
 	if err := discardInspectorTemplate.Execute(w, data); err != nil {
@@ -277,7 +191,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(source, ''), COALESCE(external_id, ''), zone
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		WHERE zone = ?
 		ORDER BY updated_at DESC, id DESC
@@ -291,7 +205,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	cards := []Card{}
 	for rows.Next() {
 		var card Card
-		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Source, &card.ExternalID, &card.Zone); err != nil {
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone); err != nil {
 			http.Error(w, "Failed to load deck", http.StatusInternalServerError)
 			return
 		}
@@ -304,10 +218,20 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	handCount, err := countCardsInZone(ZoneHand)
+	if err != nil {
+		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
+		return
+	}
+
 	data := struct {
-		Cards []Card
+		Cards      []Card
+		IsHandFull bool
+		Count      int
 	}{
-		Cards: cards,
+		Cards:      cards,
+		IsHandFull: handCount >= handLimit,
+		Count:      len(cards),
 	}
 
 	if err := deckInspectorTemplate.Execute(w, data); err != nil {
@@ -407,7 +331,7 @@ func DeleteCard(w http.ResponseWriter, r *http.Request) {
 
 func loadBoardData() (BoardData, error) {
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(source, ''), COALESCE(external_id, ''), zone
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		ORDER BY updated_at DESC, id DESC
 	`)
@@ -425,7 +349,7 @@ func loadBoardData() (BoardData, error) {
 
 	for rows.Next() {
 		var card Card
-		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Source, &card.ExternalID, &card.Zone); err != nil {
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone); err != nil {
 			return BoardData{}, err
 		}
 		normalizeCardMedia(&card)
@@ -465,262 +389,16 @@ func firstNCards(cards []Card, n int) []Card {
 	return cards[:n]
 }
 
-func insertCard(title, kind, icon, imageURL, source, externalID string) error {
-	return insertCardToZone(title, kind, icon, imageURL, source, externalID, ZoneDeck)
-}
-
-func insertCardToZone(title, kind, icon, imageURL, source, externalID string, zone Zone) error {
+func insertCardToZone(title, kind, icon, imageURL string, zone Zone) error {
 	if zone == "" {
 		zone = ZoneDeck
 	}
 
 	_, err := db.Exec(`
-		INSERT INTO cards(title, kind, icon, image_url, source, external_id, zone)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-	`, title, kind, icon, imageURL, source, externalID, zone)
+		INSERT INTO cards(title, kind, icon, image_url, zone)
+		VALUES (?, ?, ?, ?, ?)
+	`, title, kind, icon, imageURL, zone)
 	return err
-}
-
-func fetchMediaResults(kind, query string) ([]MediaSearchResult, error) {
-	switch kind {
-	case "movie":
-		return searchMovies(query)
-	case "series":
-		return searchSeries(query)
-	case "book":
-		return searchBooks(query)
-	case "game":
-		return searchGames(query)
-	default:
-		return []MediaSearchResult{}, nil
-	}
-}
-
-func searchMovies(query string) ([]MediaSearchResult, error) {
-	type imdbSuggestionResponse struct {
-		Items []struct {
-			ID    string `json:"id"`
-			Title string `json:"l"`
-			Type  string `json:"qid"`
-			Year  int    `json:"y"`
-			Image struct {
-				URL string `json:"imageUrl"`
-			} `json:"i"`
-		} `json:"d"`
-	}
-
-	var payload imdbSuggestionResponse
-	trimmed := strings.TrimSpace(query)
-	if trimmed == "" {
-		return []MediaSearchResult{}, nil
-	}
-
-	firstChar := "x"
-	for _, r := range strings.ToLower(trimmed) {
-		if r >= 'a' && r <= 'z' {
-			firstChar = string(r)
-			break
-		}
-	}
-
-	endpoint := "https://v3.sg.media-imdb.com/suggestion/" + firstChar + "/" + url.QueryEscape(trimmed) + ".json"
-	if err := fetchJSON(endpoint, &payload); err != nil {
-		return nil, err
-	}
-
-	results := make([]MediaSearchResult, 0, len(payload.Items))
-	for _, item := range payload.Items {
-		if len(results) >= 8 {
-			break
-		}
-
-		// Keep movie-like entries only.
-		if item.Type != "movie" {
-			continue
-		}
-
-		title := strings.TrimSpace(item.Title)
-		if title == "" {
-			continue
-		}
-
-		year := ""
-		if item.Year > 0 {
-			year = fmt.Sprintf("%d", item.Year)
-		}
-
-		results = append(results, MediaSearchResult{
-			Title:      title,
-			Kind:       "movie",
-			Icon:       defaultIconForKind("movie"),
-			ImageURL:   strings.TrimSpace(item.Image.URL),
-			Source:     "imdb-suggest",
-			ExternalID: strings.TrimSpace(item.ID),
-			Subtitle:   year,
-		})
-	}
-
-	return results, nil
-}
-
-func searchSeries(query string) ([]MediaSearchResult, error) {
-	type tvMazeItem struct {
-		Show struct {
-			ID        int    `json:"id"`
-			Name      string `json:"name"`
-			Premiered string `json:"premiered"`
-			Image     struct {
-				Medium string `json:"medium"`
-			} `json:"image"`
-		} `json:"show"`
-	}
-
-	var payload []tvMazeItem
-	url := "https://api.tvmaze.com/search/shows?q=" + url.QueryEscape(query)
-	if err := fetchJSON(url, &payload); err != nil {
-		return nil, err
-	}
-
-	results := make([]MediaSearchResult, 0, len(payload))
-	for i, item := range payload {
-		if i >= 8 {
-			break
-		}
-
-		year := ""
-		if len(item.Show.Premiered) >= 4 {
-			year = item.Show.Premiered[:4]
-		}
-
-		results = append(results, MediaSearchResult{
-			Title:      item.Show.Name,
-			Kind:       "series",
-			Icon:       defaultIconForKind("series"),
-			ImageURL:   item.Show.Image.Medium,
-			Source:     "tvmaze",
-			ExternalID: fmt.Sprintf("%d", item.Show.ID),
-			Subtitle:   year,
-		})
-	}
-
-	return results, nil
-}
-
-func searchBooks(query string) ([]MediaSearchResult, error) {
-	type openLibraryResponse struct {
-		Docs []struct {
-			Key              string   `json:"key"`
-			Title            string   `json:"title"`
-			CoverID          int      `json:"cover_i"`
-			FirstPublishYear int      `json:"first_publish_year"`
-			AuthorName       []string `json:"author_name"`
-		} `json:"docs"`
-	}
-
-	var payload openLibraryResponse
-	url := "https://openlibrary.org/search.json?q=" + url.QueryEscape(query) + "&limit=8"
-	if err := fetchJSON(url, &payload); err != nil {
-		return nil, err
-	}
-
-	results := make([]MediaSearchResult, 0, len(payload.Docs))
-	for _, item := range payload.Docs {
-		if strings.TrimSpace(item.Title) == "" {
-			continue
-		}
-
-		imageURL := ""
-		if item.CoverID > 0 {
-			imageURL = fmt.Sprintf("https://covers.openlibrary.org/b/id/%d-M.jpg", item.CoverID)
-		}
-
-		author := ""
-		if len(item.AuthorName) > 0 {
-			author = item.AuthorName[0]
-		}
-
-		subtitle := strings.TrimSpace(author)
-		if item.FirstPublishYear > 0 {
-			if subtitle == "" {
-				subtitle = fmt.Sprintf("%d", item.FirstPublishYear)
-			} else {
-				subtitle = fmt.Sprintf("%s • %d", subtitle, item.FirstPublishYear)
-			}
-		}
-
-		results = append(results, MediaSearchResult{
-			Title:      item.Title,
-			Kind:       "book",
-			Icon:       defaultIconForKind("book"),
-			ImageURL:   imageURL,
-			Source:     "openlibrary",
-			ExternalID: item.Key,
-			Subtitle:   subtitle,
-		})
-	}
-
-	if len(results) > 8 {
-		results = results[:8]
-	}
-	return results, nil
-}
-
-func searchGames(query string) ([]MediaSearchResult, error) {
-	type cheapSharkItem struct {
-		GameID string `json:"gameID"`
-		Name   string `json:"external"`
-		Thumb  string `json:"thumb"`
-	}
-
-	var payload []cheapSharkItem
-	url := "https://www.cheapshark.com/api/1.0/games?title=" + url.QueryEscape(query) + "&limit=8"
-	if err := fetchJSON(url, &payload); err != nil {
-		return nil, err
-	}
-
-	results := make([]MediaSearchResult, 0, len(payload))
-	for _, item := range payload {
-		if strings.TrimSpace(item.Name) == "" {
-			continue
-		}
-
-		results = append(results, MediaSearchResult{
-			Title:      item.Name,
-			Kind:       "game",
-			Icon:       defaultIconForKind("game"),
-			ImageURL:   item.Thumb,
-			Source:     "cheapshark",
-			ExternalID: item.GameID,
-		})
-	}
-
-	if len(results) > 8 {
-		results = results[:8]
-	}
-	return results, nil
-}
-
-func fetchJSON(endpoint string, out any) error {
-	client := http.Client{Timeout: 8 * time.Second}
-	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
-	if err != nil {
-		return err
-	}
-
-	req.Header.Set("User-Agent", "cardlog/1.0")
-
-	res, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(res.Body, 512))
-		return fmt.Errorf("remote status %d: %s", res.StatusCode, strings.TrimSpace(string(body)))
-	}
-
-	return json.NewDecoder(res.Body).Decode(out)
 }
 
 func cardZoneByID(id int) (Zone, error) {
@@ -756,8 +434,6 @@ func transitionZone(current Zone, action string) (Zone, bool) {
 	case "complete":
 		return ZoneDiscard, current == ZoneField
 	case "recover":
-		return ZoneHand, current == ZoneDiscard
-	case "requeue":
 		return ZoneHand, current == ZoneDiscard
 	default:
 		return "", false

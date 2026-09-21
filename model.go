@@ -10,14 +10,12 @@ const (
 )
 
 type Card struct {
-	ID         int
-	Title      string
-	Kind       string
-	Icon       string
-	ImageURL   string
-	Source     string
-	ExternalID string
-	Zone       Zone
+	ID       int
+	Title    string
+	Kind     string
+	Icon     string
+	ImageURL string
+	Zone     Zone
 }
 
 type ZoneData struct {

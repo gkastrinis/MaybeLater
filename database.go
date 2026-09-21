@@ -31,8 +31,6 @@ func InitDB() error {
 			kind TEXT NOT NULL,
 			icon TEXT NOT NULL,
 			image_url TEXT,
-			source TEXT,
-			external_id TEXT,
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard')),
 			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -43,14 +41,6 @@ func InitDB() error {
 	}
 
 	if err := addColumnIfMissing("cards", "image_url", "TEXT"); err != nil {
-		return err
-	}
-
-	if err := addColumnIfMissing("cards", "source", "TEXT"); err != nil {
-		return err
-	}
-
-	if err := addColumnIfMissing("cards", "external_id", "TEXT"); err != nil {
 		return err
 	}
 
