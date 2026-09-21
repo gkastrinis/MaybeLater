@@ -49,21 +49,6 @@
                 </div>
             </article>
             {{end}}
-
-            <article
-                class="card special-add-card"
-                title="Add new card"
-                hx-get="/card/new"
-                hx-target="#modal-root"
-                hx-swap="innerHTML">
-                <div class="card-head">
-                    <div class="card-title" aria-hidden="true">&nbsp;</div>
-                </div>
-                <div class="card-icon">✨</div>
-                <div class="card-actions">
-                    <span aria-hidden="true">+</span>
-                </div>
-            </article>
         </div>
     </div>
 
@@ -93,14 +78,6 @@
                     </div>
                     {{end}}
                 </div>
-            </div>
-            <div class="deck-pile-actions">
-                <form hx-post="/deck/draw" hx-target="#board" hx-swap="innerHTML">
-                    <button type="submit" title="{{if $.IsHandFull}}Hand full{{else if $.IsDeckEmpty}}Deck empty{{else}}Draw to hand{{end}}" {{if or $.IsHandFull $.IsDeckEmpty}}disabled{{end}}>🫳</button>
-                </form>
-                <form hx-post="/deck/shuffle" hx-target="#board" hx-swap="innerHTML">
-                    <button type="submit" title="Shuffle deck" {{if $.IsDeckEmpty}}disabled{{end}}>🔀</button>
-                </form>
             </div>
         </div>
 
@@ -185,6 +162,65 @@
                 </div>
                 <div class="card-icon">
                     <span class="dummy-slot-art-icon">✋</span>
+                </div>
+            </article>
+            {{end}}
+        </div>
+    </div>
+
+    <div class="zone zone-hand-actions">
+        <div class="card-grid">
+            <article
+                class="card special-add-card hand-action-card"
+                title="Add new card"
+                hx-get="/card/new"
+                hx-target="#modal-root"
+                hx-swap="innerHTML">
+                <div class="card-icon">
+                    <span class="hand-action-label">+🎴</span>
+                </div>
+            </article>
+
+            {{if or $.IsHandFull $.IsDeckEmpty}}
+            <article
+                class="card special-add-card hand-action-card is-disabled"
+                title="{{if $.IsHandFull}}Hand full{{else}}Deck empty{{end}}"
+                aria-disabled="true">
+                <div class="card-icon">
+                    <span class="hand-action-label">🫳</span>
+                </div>
+            </article>
+            {{else}}
+            <article
+                class="card special-add-card hand-action-card"
+                title="Draw to hand"
+                hx-post="/deck/draw"
+                hx-target="#board"
+                hx-swap="innerHTML">
+                <div class="card-icon">
+                    <span class="hand-action-label">🫳</span>
+                </div>
+            </article>
+            {{end}}
+
+            {{if $.IsDeckEmpty}}
+            <article
+                class="card special-add-card hand-action-card is-disabled"
+                title="Deck empty"
+                aria-disabled="true">
+                <div class="card-icon">
+                    <span class="hand-action-label">🔀</span>
+                </div>
+            </article>
+            {{else}}
+            <article
+                class="card special-add-card hand-action-card"
+                title="Shuffle deck"
+                hx-post="/deck/shuffle"
+                hx-target="#board"
+                hx-swap="innerHTML">
+                <div class="card-icon">
+                    <span class="hand-action-label">🔀</span>
                 </div>
             </article>
             {{end}}
