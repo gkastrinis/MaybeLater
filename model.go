@@ -32,6 +32,7 @@ type BoardData struct {
 	Discard                ZoneData
 	HandPlaceholderPos     []int
 	FieldPlaceholderBadges []string
+	IsDeckEmpty            bool
 	IsHandFull             bool
 	IsFieldFull            bool
 }

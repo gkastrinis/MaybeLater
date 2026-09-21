@@ -6,7 +6,7 @@
 
     <div class="modal-shell deck-inspector">
         <div class="deck-inspector-header">
-            <h3>Deck</h3>
+            <h3>Deck · {{.Count}}</h3>
         <button
             type="button"
             class="ghost"
@@ -41,7 +41,7 @@
                     hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
                     <input type="hidden" name="id" value="{{.ID}}">
                     <input type="hidden" name="action" value="draw">
-                    <button type="submit" title="Draw to hand">🤌</button>
+                    <button type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Draw to hand{{end}}" {{if $.IsHandFull}}disabled{{end}}>✋</button>
                 </form>
                 <form
                     hx-post="/card/delete" hx-confirm="Delete '{{.Title}}'?"

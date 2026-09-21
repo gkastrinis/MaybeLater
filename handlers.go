@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"html/template"
 	"log"
 	"net/http"
@@ -18,7 +19,7 @@ var (
 )
 
 const (
-	handLimit  = 7
+	handLimit  = 100
 	fieldLimit = 3
 )
 
@@ -141,6 +142,77 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func DeckDraw(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	handCount, err := countCardsInZone(ZoneHand)
+	if err != nil {
+		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
+		return
+	}
+	if handCount >= handLimit {
+		http.Error(w, "Hand is full", http.StatusBadRequest)
+		return
+	}
+
+	var cardID int
+	err = db.QueryRow(`
+		SELECT id
+		FROM cards
+		WHERE zone = ?
+		ORDER BY updated_at DESC, id DESC
+		LIMIT 1
+	`, ZoneDeck).Scan(&cardID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "Deck is empty", http.StatusBadRequest)
+			return
+		}
+
+		http.Error(w, "Failed to draw from deck", http.StatusInternalServerError)
+		return
+	}
+
+	_, err = db.Exec(`
+		UPDATE cards
+		SET zone = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?
+	`, ZoneHand, cardID)
+	if err != nil {
+		http.Error(w, "Failed to draw from deck", http.StatusInternalServerError)
+		log.Printf("draw from deck: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
+func DeckShuffle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	_, err := db.Exec(`
+		UPDATE cards
+		SET updated_at = strftime(
+			'%Y-%m-%d %H:%M:%f',
+			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
+		)
+		WHERE zone = ?
+	`, ZoneDeck)
+	if err != nil {
+		http.Error(w, "Failed to shuffle deck", http.StatusInternalServerError)
+		log.Printf("shuffle deck: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
 func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -179,12 +251,20 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	handCount, err := countCardsInZone(ZoneHand)
+	if err != nil {
+		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
+		return
+	}
+
 	data := struct {
-		Cards []Card
-		Count int
+		Cards      []Card
+		Count      int
+		IsHandFull bool
 	}{
-		Cards: cards,
-		Count: len(cards),
+		Cards:      cards,
+		Count:      len(cards),
+		IsHandFull: handCount >= handLimit,
 	}
 
 	if err := discardInspectorTemplate.Execute(w, data); err != nil {
@@ -386,6 +466,7 @@ func loadBoardData() (BoardData, error) {
 	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
 	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
 	data.FieldPlaceholderBadges = fieldPlaceholderBadges(len(data.Field.Cards), fieldLimit)
+	data.IsDeckEmpty = len(data.Deck.Cards) == 0
 	data.IsHandFull = len(data.Hand.Cards) >= handLimit
 	data.IsFieldFull = len(data.Field.Cards) >= fieldLimit
 
@@ -490,7 +571,7 @@ func transitionZone(current Zone, action string) (Zone, bool) {
 	case "bench":
 		return ZoneHand, current == ZoneField
 	case "redeck":
-		return ZoneDeck, current == ZoneField
+		return ZoneDeck, current == ZoneField || current == ZoneDiscard
 	case "complete":
 		return ZoneDiscard, current == ZoneField
 	case "recover":

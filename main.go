@@ -22,6 +22,8 @@ func main() {
 	http.HandleFunc("/card/new", NewCardModal)
 	http.HandleFunc("/cards/add", AddCard)
 	http.HandleFunc("/deck/view", ViewDeck)
+	http.HandleFunc("/deck/draw", DeckDraw)
+	http.HandleFunc("/deck/shuffle", DeckShuffle)
 	http.HandleFunc("/discard/view", ViewDiscardPile)
 	http.HandleFunc("/card/move", MoveCard)
 	http.HandleFunc("/card/delete", DeleteCard)

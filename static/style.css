@@ -60,10 +60,9 @@ button.ghost:hover {
     display: grid;
     gap: 10px;
     padding: 10px;
-    grid-template-columns: minmax(0, 1fr) 460px;
+    grid-template-columns: minmax(0, 1fr) 520px;
     grid-template-areas:
-        "field deck"
-        "field discard"
+        "field side"
         "hand hand";
 }
 
@@ -93,6 +92,40 @@ button.ghost:hover {
     border-top: 1px solid var(--line);
     display: grid;
     place-items: center;
+}
+
+.zone-side-piles {
+    grid-area: side;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 280px;
+    padding-right: 20px;
+    padding-left: 12px;
+}
+
+.pile-segment {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 250px;
+}
+
+.pile-segment-deck {
+    grid-template-rows: auto auto;
+    row-gap: 8px;
+}
+
+.pile-segment-discard {
+    grid-template-rows: auto;
+    padding-right: 16px;
+}
+
+.deck-pile-stack {
+    position: relative;
+    width: 190px;
 }
 
 .deck-row {
@@ -371,15 +404,54 @@ button.ghost:hover {
     color: color-mix(in srgb, #9cf0cd 82%, #ffffff);
 }
 
-.zone-discard .pile-card {
+.pile-segment-discard .pile-card {
     background: #4a2f63;
 }
 
 .deck-pile {
     position: relative;
-    min-height: 210px;
+    min-height: 260px;
     width: 190px;
     cursor: pointer;
+}
+
+.deck-pile-actions,
+.discard-pile-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8px;
+    position: static;
+    padding: 0;
+}
+
+.deck-pile-actions form {
+    margin: 0;
+}
+
+.deck-pile-actions button,
+.discard-pile-actions button {
+    min-width: 34px;
+    font-size: 32px;
+    line-height: 1;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+}
+
+.deck-pile-actions button:hover,
+.discard-pile-actions button:hover {
+    background: transparent;
+    opacity: 0.85;
+}
+
+.deck-pile-actions button[disabled] {
+    opacity: 0.35;
+    filter: grayscale(1) saturate(0.1);
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .deck-pile-empty {
@@ -391,7 +463,7 @@ button.ghost:hover {
     position: absolute;
     overflow: hidden;
     width: 160px;
-    min-height: 190px;
+    min-height: 240px;
     border: 1px solid var(--deck);
     background: #2a3554;
     padding: 10px;
@@ -432,7 +504,7 @@ button.ghost:hover {
 
 .discard-pile {
     position: relative;
-    min-height: 210px;
+    min-height: 260px;
     width: 230px;
     margin-bottom: 10px;
     cursor: pointer;
@@ -443,10 +515,14 @@ button.ghost:hover {
     opacity: 0.5;
 }
 
+.discard-pile-empty .pile-card-icon {
+    font-size: 54px;
+}
+
 .pile-card {
     position: absolute;
     width: 160px;
-    height: 190px;
+    height: 240px;
     border: 1px solid var(--discard);
     background: var(--card);
     padding: 8px;
@@ -689,15 +765,13 @@ button.ghost:hover {
         grid-template-columns: 1fr;
         grid-template-areas:
             "field"
-            "deck"
-            "discard"
+            "side"
             "hand";
     }
 
-    .zone-deck,
+    .zone-side-piles,
     .zone-field,
-    .zone-hand,
-    .zone-discard {
+    .zone-hand {
         display: block;
     }
 }
