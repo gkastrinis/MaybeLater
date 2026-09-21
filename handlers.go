@@ -19,7 +19,7 @@ var (
 
 const (
 	handLimit  = 7
-	fieldLimit = 4
+	fieldLimit = 3
 )
 
 func Home(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +65,19 @@ func NewCardModal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := newCardModalTemplate.Execute(w, nil); err != nil {
+	handCount, err := countCardsInZone(ZoneHand)
+	if err != nil {
+		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		IsHandFull bool
+	}{
+		IsHandFull: handCount >= handLimit,
+	}
+
+	if err := newCardModalTemplate.Execute(w, data); err != nil {
 		log.Printf("render new card modal: %v", err)
 	}
 }
@@ -372,6 +384,9 @@ func loadBoardData() (BoardData, error) {
 
 	data.Deck.Preview = firstNCards(data.Deck.Cards, 5)
 	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
+	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
+	data.FieldPlaceholderBadges = fieldPlaceholderBadges(len(data.Field.Cards), fieldLimit)
+	data.IsHandFull = len(data.Hand.Cards) >= handLimit
 	data.IsFieldFull = len(data.Field.Cards) >= fieldLimit
 
 	return data, nil
@@ -387,6 +402,49 @@ func firstNCards(cards []Card, n int) []Card {
 	}
 
 	return cards[:n]
+}
+
+func placeholderPositions(usedSlots, limit int) []int {
+	if limit <= 0 || usedSlots >= limit {
+		return []int{}
+	}
+
+	if usedSlots < 0 {
+		usedSlots = 0
+	}
+
+	positions := make([]int, 0, limit-usedSlots)
+	for i := usedSlots + 1; i <= limit; i++ {
+		positions = append(positions, i)
+	}
+
+	return positions
+}
+
+func fieldPlaceholderBadges(usedSlots, limit int) []string {
+	if limit <= 0 || usedSlots >= limit {
+		return []string{}
+	}
+
+	if usedSlots < 0 {
+		usedSlots = 0
+	}
+
+	badges := make([]string, 0, limit-usedSlots)
+	for i := usedSlots + 1; i <= limit; i++ {
+		switch i {
+		case 1:
+			badges = append(badges, "🥇")
+		case 2:
+			badges = append(badges, "🥈")
+		case 3:
+			badges = append(badges, "🥉")
+		default:
+			badges = append(badges, strconv.Itoa(i))
+		}
+	}
+
+	return badges
 }
 
 func insertCardToZone(title, kind, icon, imageURL string, zone Zone) error {
@@ -431,6 +489,8 @@ func transitionZone(current Zone, action string) (Zone, bool) {
 		return ZoneDeck, current == ZoneHand
 	case "bench":
 		return ZoneHand, current == ZoneField
+	case "redeck":
+		return ZoneDeck, current == ZoneField
 	case "complete":
 		return ZoneDiscard, current == ZoneField
 	case "recover":

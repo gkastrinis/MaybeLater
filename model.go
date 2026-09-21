@@ -26,9 +26,12 @@ type ZoneData struct {
 }
 
 type BoardData struct {
-	Deck        ZoneData
-	Hand        ZoneData
-	Field       ZoneData
-	Discard     ZoneData
-	IsFieldFull bool
+	Deck                   ZoneData
+	Hand                   ZoneData
+	Field                  ZoneData
+	Discard                ZoneData
+	HandPlaceholderPos     []int
+	FieldPlaceholderBadges []string
+	IsHandFull             bool
+	IsFieldFull            bool
 }

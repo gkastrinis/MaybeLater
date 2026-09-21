@@ -230,6 +230,17 @@ button.ghost:hover {
     opacity: 0.35;
 }
 
+.field-card-actions {
+    column-gap: 4px;
+    padding: 4px 5px;
+}
+
+.field-card-actions button {
+    min-width: 28px;
+    font-size: 27px;
+    padding: 4px 6px;
+}
+
 .card.done {
     opacity: 0.8;
 }
@@ -254,6 +265,7 @@ button.ghost:hover {
         #b197fc 82%,
         #ff6bcb 100%
     );
+    margin-left: 16px;
 }
 
 .special-add-card {
@@ -300,6 +312,63 @@ button.ghost:hover {
 
 .zone-hand .card {
     background: #1f4f3a;
+}
+
+.dummy-zone-card {
+    pointer-events: none;
+}
+
+.dummy-zone-card .card-head {
+    min-height: 18px;
+}
+
+.dummy-zone-card .dummy-slot-title {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.dummy-zone-card .card-icon {
+    display: grid;
+    place-items: center;
+}
+
+.dummy-zone-card .dummy-slot-art-icon {
+    font-size: 84px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dummy-zone-card .card-actions,
+.dummy-zone-card .card-kind-icon {
+    display: none;
+}
+
+.zone-field .dummy-zone-card {
+    background: color-mix(in srgb, #6a5623 72%, white);
+    border-color: color-mix(in srgb, var(--field) 70%, white);
+}
+
+.zone-field .dummy-zone-card .card-icon {
+    background: color-mix(in srgb, #1a1f2e 60%, #6a5623);
+    border-color: color-mix(in srgb, var(--field) 70%, white);
+}
+
+.zone-field .dummy-zone-card .dummy-slot-art-icon {
+    color: color-mix(in srgb, #ffe7ad 80%, #ffffff);
+}
+
+.zone-hand .dummy-zone-card {
+    background: color-mix(in srgb, #1f4f3a 74%, white);
+    border-color: color-mix(in srgb, var(--hand) 70%, white);
+}
+
+.zone-hand .dummy-zone-card .card-icon {
+    background: color-mix(in srgb, #1a1f2e 62%, #1f4f3a);
+    border-color: color-mix(in srgb, var(--hand) 70%, white);
+}
+
+.zone-hand .dummy-zone-card .dummy-slot-art-icon {
+    color: color-mix(in srgb, #9cf0cd 82%, #ffffff);
 }
 
 .zone-discard .pile-card {
