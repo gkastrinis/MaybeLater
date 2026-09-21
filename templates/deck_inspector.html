@@ -7,15 +7,31 @@
     <div class="modal-shell deck-inspector">
         <div class="deck-inspector-header">
             <h3>Deck · {{.Count}}</h3>
-        <button
-            type="button"
-            class="ghost"
-            hx-get="/deck/view?close=1"
-            hx-target="#modal-root"
-            hx-swap="innerHTML">
-            ×
-        </button>
-    </div>
+            <div class="deck-inspector-header-actions">
+                <form
+                    hx-post="/deck/draw"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <button type="submit" title="{{if $.IsHandFull}}Hand full{{else if $.IsDeckEmpty}}Deck empty{{else}}Draw to hand{{end}}" {{if or $.IsHandFull $.IsDeckEmpty}}disabled{{end}}>🫳</button>
+                </form>
+                <form
+                    hx-post="/deck/shuffle"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <button type="submit" title="Shuffle deck" {{if $.IsDeckEmpty}}disabled{{end}}>🔀</button>
+                </form>
+                <button
+                    type="button"
+                    class="ghost"
+                    hx-get="/deck/view?close=1"
+                    hx-target="#modal-root"
+                    hx-swap="innerHTML">
+                    ×
+                </button>
+            </div>
+        </div>
 
     <div class="deck-inspector-grid">
         {{range .Cards}}

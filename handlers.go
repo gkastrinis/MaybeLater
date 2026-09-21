@@ -19,7 +19,7 @@ var (
 )
 
 const (
-	handLimit  = 100
+	handLimit  = 7
 	fieldLimit = 3
 )
 
@@ -317,13 +317,15 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		Cards      []Card
-		IsHandFull bool
-		Count      int
+		Cards       []Card
+		IsDeckEmpty bool
+		IsHandFull  bool
+		Count       int
 	}{
-		Cards:      cards,
-		IsHandFull: handCount >= handLimit,
-		Count:      len(cards),
+		Cards:       cards,
+		IsDeckEmpty: len(cards) == 0,
+		IsHandFull:  handCount >= handLimit,
+		Count:       len(cards),
 	}
 
 	if err := deckInspectorTemplate.Execute(w, data); err != nil {
