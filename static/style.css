@@ -23,6 +23,18 @@ body {
     color: var(--text);
 }
 
+.app-version {
+    position: fixed;
+    right: 10px;
+    bottom: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.55;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    user-select: none;
+}
+
 input,
 select,
 button {
