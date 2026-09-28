@@ -213,6 +213,29 @@ func DeckShuffle(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func DiscardShuffle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	_, err := db.Exec(`
+		UPDATE cards
+		SET updated_at = strftime(
+			'%Y-%m-%d %H:%M:%f',
+			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
+		)
+		WHERE zone = ?
+	`, ZoneDiscard)
+	if err != nil {
+		http.Error(w, "Failed to shuffle discard pile", http.StatusInternalServerError)
+		log.Printf("shuffle discard pile: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
 func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)

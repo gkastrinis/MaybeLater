@@ -7,15 +7,24 @@
     <div class="modal-shell discard-inspector">
         <div class="discard-inspector-header">
             <h3>Discard Pile · {{.Count}}</h3>
-        <button
-            type="button"
-            class="ghost"
-            hx-get="/discard/view?close=1"
-            hx-target="#modal-root"
-            hx-swap="innerHTML">
-            ×
-        </button>
-    </div>
+            <div class="deck-inspector-header-actions">
+                <form
+                    hx-post="/discard/shuffle"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/discard/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <button type="submit" title="Shuffle discard pile" {{if eq $.Count 0}}disabled{{end}}>🔀</button>
+                </form>
+                <button
+                    type="button"
+                    class="ghost"
+                    hx-get="/discard/view?close=1"
+                    hx-target="#modal-root"
+                    hx-swap="innerHTML">
+                    ×
+                </button>
+            </div>
+        </div>
 
     <div class="discard-inspector-grid">
         {{range .Cards}}
