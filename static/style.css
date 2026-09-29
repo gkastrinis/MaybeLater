@@ -6,10 +6,10 @@
     --text: #f2f4fa;
     --muted: #9da6bf;
     --line: #3a415b;
-    --deck: #6ea0ff;
-    --hand: #67d4a6;
+    --deck: #67d4a6;
+    --hand: #d88eff;
     --field: #ffcc66;
-    --discard: #d88eff;
+    --discard: #ffb15c;
     --ice: #8de7ff;
 }
 
@@ -312,17 +312,20 @@ button.ghost:hover {
 }
 
 .zone-field .card.field-tools-card {
-    border-color: #7b8294;
-    background: linear-gradient(135deg, #444a57 0%, #565d6d 50%, #404654 100%);
+    background: linear-gradient(145deg, #3f4554 0%, #596072 45%, #3a404e 100%);
+    border-color: #8d95aa;
 }
 
 .zone-field .field-tools-card .card-icon {
-    border-color: #8e96a9;
-    background: rgba(18, 21, 30, 0.36);
+    background: rgba(16, 18, 26, 0.48);
+    border-color: #9ba4bb;
 }
 
 .field-tools-label {
-    opacity: 0.75;
+    font-size: 84px;
+    font-weight: 700;
+    line-height: 1;
+    color: color-mix(in srgb, #f7f9ff 60%, #76819b);
 }
 
 .field-tools-action {
@@ -490,13 +493,13 @@ button.ghost:hover {
 .zone-hand .card {
     background: linear-gradient(
         145deg,
-        #143a2b 0%,
-        #1f5a41 22%,
-        #2d7a57 40%,
-        #3d9a6e 54%,
-        #2f7f5a 68%,
-        #225f45 84%,
-        #174536 100%
+        #3b2352 0%,
+        #5c2e7d 20%,
+        #7a3ea6 38%,
+        #9a4fc7 52%,
+        #7443b0 66%,
+        #523388 82%,
+        #38245f 100%
     );
 }
 
@@ -558,29 +561,29 @@ button.ghost:hover {
 }
 
 .zone-hand .dummy-zone-card {
-    background: color-mix(in srgb, #1f4f3a 74%, white);
+    background: color-mix(in srgb, #5c2e7d 74%, white);
     border-color: color-mix(in srgb, var(--hand) 70%, white);
 }
 
 .zone-hand .dummy-zone-card .card-icon {
-    background: color-mix(in srgb, #1a1f2e 62%, #1f4f3a);
+    background: color-mix(in srgb, #1a1f2e 62%, #5c2e7d);
     border-color: color-mix(in srgb, var(--hand) 70%, white);
 }
 
 .zone-hand .dummy-zone-card .dummy-slot-art-icon {
-    color: color-mix(in srgb, #9cf0cd 82%, #ffffff);
+    color: color-mix(in srgb, #e6c5ff 82%, #ffffff);
 }
 
 .pile-segment-discard .pile-card {
     background: linear-gradient(
         145deg,
-        #3b2352 0%,
-        #5c2e7d 20%,
-        #7a3ea6 38%,
-        #9a4fc7 52%,
-        #7443b0 66%,
-        #523388 82%,
-        #38245f 100%
+        #4a2f17 0%,
+        #6a451f 22%,
+        #8a5a22 40%,
+        #b5742d 54%,
+        #925f24 68%,
+        #6d491f 84%,
+        #4f3518 100%
     );
     box-shadow:
         0 10px 20px rgba(0, 0, 0, 0.28),
@@ -622,7 +625,7 @@ button.ghost:hover {
     width: 160px;
     min-height: 240px;
     border: 1px solid var(--deck);
-    background: #2a3554;
+    background: #1f4f3a;
     padding: 10px;
     display: grid;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
@@ -637,14 +640,14 @@ button.ghost:hover {
 .deck-back-pattern {
     position: absolute;
     inset: 10px;
-    border: 1px solid #6f8cc7;
+    border: 1px solid #7fd0ac;
     background:
         repeating-linear-gradient(
             45deg,
-            #2f3a5f 0px,
-            #2f3a5f 6px,
-            #25304f 6px,
-            #25304f 12px
+            #2b6a50 0px,
+            #2b6a50 6px,
+            #245944 6px,
+            #245944 12px
         );
 }
 
@@ -654,8 +657,8 @@ button.ghost:hover {
     display: grid;
     place-items: center;
     font-size: 92px;
-    color: #cfe0ff;
-    text-shadow: 0 0 12px rgba(110, 160, 255, 0.45);
+    color: #c9f5e2;
+    text-shadow: 0 0 12px rgba(103, 212, 166, 0.45);
     pointer-events: none;
 }
 
@@ -950,13 +953,13 @@ button.ghost:hover {
 .deck-inspector .card {
     background: linear-gradient(
         145deg,
-        #1f3154 0%,
-        #2d4777 22%,
-        #3f63a1 40%,
-        #5a82c7 54%,
-        #4268ac 68%,
-        #2f4d86 84%,
-        #223763 100%
+        #143a2b 0%,
+        #1f5a41 22%,
+        #2d7a57 40%,
+        #3d9a6e 54%,
+        #2f7f5a 68%,
+        #225f45 84%,
+        #174536 100%
     );
 }
 
@@ -968,13 +971,13 @@ button.ghost:hover {
 .discard-inspector .card {
     background: linear-gradient(
         145deg,
-        #3b2352 0%,
-        #5c2e7d 20%,
-        #7a3ea6 38%,
-        #9a4fc7 52%,
-        #7443b0 66%,
-        #523388 82%,
-        #38245f 100%
+        #4a2f17 0%,
+        #6a451f 22%,
+        #8a5a22 40%,
+        #b5742d 54%,
+        #925f24 68%,
+        #6d491f 84%,
+        #4f3518 100%
     );
 }
 

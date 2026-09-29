@@ -24,6 +24,11 @@
                     </form>
                     <form hx-post="/card/move" hx-target="#board" hx-swap="innerHTML">
                         <input type="hidden" name="id" value="{{.ID}}">
+                        <input type="hidden" name="action" value="freeze">
+                        <button type="submit" title="Freeze">🧊</button>
+                    </form>
+                    <form hx-post="/card/move" hx-target="#board" hx-swap="innerHTML">
+                        <input type="hidden" name="id" value="{{.ID}}">
                         <input type="hidden" name="action" value="bench">
                         <button class="ghost" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Return to hand{{end}}" {{if $.IsHandFull}}disabled{{end}}>✋</button>
                     </form>
@@ -31,11 +36,6 @@
                         <input type="hidden" name="id" value="{{.ID}}">
                         <input type="hidden" name="action" value="redeck">
                         <button class="ghost" type="submit" title="Return to deck">🃏</button>
-                    </form>
-                    <form hx-post="/card/move" hx-target="#board" hx-swap="innerHTML">
-                        <input type="hidden" name="id" value="{{.ID}}">
-                        <input type="hidden" name="action" value="freeze">
-                        <button type="submit" title="Freeze">🧊</button>
                     </form>
                 </div>
             </article>
@@ -53,6 +53,9 @@
             <article class="card field-slot-spacer" aria-hidden="true"></article>
 
             <article class="card field-tools-card">
+                <div class="card-head">
+                    <div class="card-title dummy-slot-title" aria-hidden="true">&nbsp;</div>
+                </div>
                 <div class="card-icon">
                     <span class="field-tools-label">⚙️</span>
                 </div>
