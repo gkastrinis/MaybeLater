@@ -11,6 +11,8 @@
     --field: #ffcc66;
     --discard: #ffb15c;
     --ice: #8de7ff;
+    --card-radius: 8px;
+    --card-inner-radius: 6px;
 }
 
 * {
@@ -200,6 +202,7 @@ button.ghost:hover {
 .card {
     border: 1px solid var(--line);
     background: var(--card);
+    border-radius: var(--card-radius);
     min-height: 250px;
     padding: 10px;
     min-width: 0;
@@ -220,6 +223,7 @@ button.ghost:hover {
 .card-icon {
     border: 1px solid var(--line);
     background: #1a1f2e;
+    border-radius: var(--card-inner-radius);
     font-size: 42px;
     display: grid;
     place-items: center;
@@ -267,6 +271,7 @@ button.ghost:hover {
     background: rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
+    border-radius: var(--card-inner-radius);
 }
 
 .card-actions form {
@@ -629,6 +634,7 @@ button.ghost:hover {
     padding: 10px;
     display: grid;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    border-radius: var(--card-radius);
 }
 
 .deck-back-card:nth-child(1) { transform: translate(0px, 8px); z-index: 1; }
@@ -649,6 +655,7 @@ button.ghost:hover {
             #245944 6px,
             #245944 12px
         );
+    border-radius: var(--card-inner-radius);
 }
 
 .deck-back-bolt {
@@ -705,6 +712,7 @@ button.ghost:hover {
     align-content: start;
     transform-origin: center 90%;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    border-radius: var(--card-radius);
 }
 
 .pile-card:nth-child(1) { transform: translate(66px, 8px) rotate(7deg); z-index: 5; }
@@ -722,6 +730,7 @@ button.ghost:hover {
     overflow: hidden;
     min-width: 0;
     width: 100%;
+    border-radius: var(--card-inner-radius);
 }
 
 .pile-card-ice .pile-card-icon {
