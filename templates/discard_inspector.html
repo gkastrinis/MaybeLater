@@ -15,14 +15,6 @@
                     hx-on::after-request="htmx.ajax('GET', '/discard/view', {target:'#modal-root', swap:'innerHTML'})">
                     <button type="submit" title="Shuffle discard pile" {{if eq $.Count 0}}disabled{{end}}>🔀</button>
                 </form>
-                <button
-                    type="button"
-                    class="ghost"
-                    hx-get="/discard/view?close=1"
-                    hx-target="#modal-root"
-                    hx-swap="innerHTML">
-                    ×
-                </button>
             </div>
         </div>
 

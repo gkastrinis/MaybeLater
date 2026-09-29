@@ -15,14 +15,6 @@
                     hx-on::after-request="htmx.ajax('GET', '/freeze/view', {target:'#modal-root', swap:'innerHTML'})">
                     <button type="submit" title="Shuffle ice pile" {{if eq $.Count 0}}disabled{{end}}>🔀</button>
                 </form>
-                <button
-                    type="button"
-                    class="ghost"
-                    hx-get="/freeze/view?close=1"
-                    hx-target="#modal-root"
-                    hx-swap="innerHTML">
-                    ×
-                </button>
             </div>
         </div>
 

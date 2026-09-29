@@ -22,14 +22,6 @@
                     hx-on::after-request="htmx.ajax('GET', '/deck/view', {target:'#modal-root', swap:'innerHTML'})">
                     <button type="submit" title="Shuffle deck" {{if $.IsDeckEmpty}}disabled{{end}}>🔀</button>
                 </form>
-                <button
-                    type="button"
-                    class="ghost"
-                    hx-get="/deck/view?close=1"
-                    hx-target="#modal-root"
-                    hx-swap="innerHTML">
-                    ×
-                </button>
             </div>
         </div>
 
