@@ -20,8 +20,6 @@ type Card struct {
 }
 
 type ZoneData struct {
-	Name    string
-	Label   string
 	Cards   []Card
 	Preview []Card
 }
@@ -33,7 +31,7 @@ type BoardData struct {
 	Discard                ZoneData
 	Frozen                 ZoneData
 	HandPlaceholderPos     []int
-	FieldPlaceholderBadges []string
+	FieldPlaceholderPos    []int
 	IsDeckEmpty            bool
 	IsHandFull             bool
 	IsFieldFull            bool

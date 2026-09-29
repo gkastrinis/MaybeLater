@@ -541,11 +541,11 @@ func loadBoardData() (BoardData, error) {
 	defer rows.Close()
 
 	data := BoardData{
-		Deck:    ZoneData{Name: string(ZoneDeck), Label: "Deck"},
-		Hand:    ZoneData{Name: string(ZoneHand), Label: "Hand Cards"},
-		Field:   ZoneData{Name: string(ZoneField), Label: "Field"},
-		Discard: ZoneData{Name: string(ZoneDiscard), Label: "Discard Pile"},
-		Frozen:  ZoneData{Name: string(ZoneFrozen), Label: "Ice Pile"},
+		Deck:    ZoneData{},
+		Hand:    ZoneData{},
+		Field:   ZoneData{},
+		Discard: ZoneData{},
+		Frozen:  ZoneData{},
 	}
 
 	for rows.Next() {
@@ -577,7 +577,7 @@ func loadBoardData() (BoardData, error) {
 	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
 	data.Frozen.Preview = firstNCards(data.Frozen.Cards, 5)
 	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
-	data.FieldPlaceholderBadges = fieldPlaceholderBadges(len(data.Field.Cards), fieldLimit)
+	data.FieldPlaceholderPos = placeholderPositions(len(data.Field.Cards), fieldLimit)
 	data.IsDeckEmpty = len(data.Deck.Cards) == 0
 	data.IsHandFull = len(data.Hand.Cards) >= handLimit
 	data.IsFieldFull = len(data.Field.Cards) >= fieldLimit
@@ -612,32 +612,6 @@ func placeholderPositions(usedSlots, limit int) []int {
 	}
 
 	return positions
-}
-
-func fieldPlaceholderBadges(usedSlots, limit int) []string {
-	if limit <= 0 || usedSlots >= limit {
-		return []string{}
-	}
-
-	if usedSlots < 0 {
-		usedSlots = 0
-	}
-
-	badges := make([]string, 0, limit-usedSlots)
-	for i := usedSlots + 1; i <= limit; i++ {
-		switch i {
-		case 1:
-			badges = append(badges, "🥇")
-		case 2:
-			badges = append(badges, "🥈")
-		case 3:
-			badges = append(badges, "🥉")
-		default:
-			badges = append(badges, strconv.Itoa(i))
-		}
-	}
-
-	return badges
 }
 
 func insertCardToZone(title, kind, icon, imageURL string, zone Zone) error {

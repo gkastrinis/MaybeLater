@@ -113,12 +113,6 @@ button.ghost:hover {
     justify-self: center;
 }
 
-.zone-discard {
-    grid-area: discard;
-    display: grid;
-    place-items: center;
-}
-
 .zone-side-piles {
     grid-area: side;
     display: flex;
@@ -386,20 +380,6 @@ button.ghost:hover {
     background: rgba(20, 22, 32, 0.24);
 }
 
-.zone-field .special-add-card {
-    background: linear-gradient(
-        135deg,
-        #ff4d4d 0%,
-        #ff9f40 18%,
-        #ffe066 34%,
-        #63e6be 50%,
-        #74c0fc 66%,
-        #b197fc 82%,
-        #ff6bcb 100%
-    );
-    margin-left: 16px;
-}
-
 .special-add-card {
     border-color: #f4f4f7;
     background: linear-gradient(
@@ -428,66 +408,6 @@ button.ghost:hover {
 .special-add-card .card-title {
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-.special-add-card .card-actions span {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    font-size: 40px;
-    line-height: 1;
-}
-
-.hand-action-card .card-icon {
-    font-size: 92px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-}
-
-.hand-action-label {
-    display: block;
-    width: 100%;
-    text-align: center;
-    line-height: 1;
-}
-
-.hand-action-card {
-    border: none;
-    background: transparent;
-    grid-template-rows: 1fr;
-    gap: 0;
-    cursor: pointer;
-}
-
-.hand-action-card .card-icon {
-    border: none;
-    background: transparent;
-}
-
-.hand-action-card .hand-action-label {
-    color: #d9deea;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-}
-
-.hand-action-card.is-disabled {
-    opacity: 0.35;
-    filter: grayscale(1) saturate(0.1);
-    cursor: not-allowed;
-    pointer-events: none;
-}
-
-.hand-action-card .card-actions {
-    column-gap: 6px;
-    padding: 4px 6px;
-}
-
-.hand-action-card .card-actions button {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    min-width: 28px;
-    font-size: 26px;
-    padding: 4px 6px;
 }
 
 .zone-hand .card,
