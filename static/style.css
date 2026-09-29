@@ -10,6 +10,7 @@
     --hand: #67d4a6;
     --field: #ffcc66;
     --discard: #d88eff;
+    --ice: #8de7ff;
 }
 
 * {
@@ -72,12 +73,12 @@ button.ghost:hover {
     display: grid;
     gap: 10px;
     padding: 10px;
-    grid-template-columns: max-content max-content;
+    grid-template-columns: max-content max-content max-content;
     justify-content: center;
     grid-template-areas:
-        "field side"
-        "hand hand"
-        "hand-actions hand-actions";
+        "field field field"
+        "hand hand hand"
+        "deck side ice";
 }
 
 .zone {
@@ -88,22 +89,24 @@ button.ghost:hover {
 
 .zone-deck {
     grid-area: deck;
+    width: fit-content;
+    justify-self: start;
+}
+
+.zone-ice {
+    grid-area: ice;
+    width: fit-content;
+    justify-self: start;
 }
 
 .zone-field {
     grid-area: field;
     width: fit-content;
-    justify-self: end;
+    justify-self: center;
 }
 
 .zone-hand {
     grid-area: hand;
-    width: fit-content;
-    justify-self: center;
-}
-
-.zone-hand-actions {
-    grid-area: hand-actions;
     width: fit-content;
     justify-self: center;
 }
@@ -143,6 +146,12 @@ button.ghost:hover {
     padding-left: 0;
 }
 
+.pile-segment-ice {
+    grid-template-rows: auto;
+    min-width: 250px;
+    padding-left: 0;
+}
+
 .deck-pile-stack {
     position: relative;
     width: 190px;
@@ -161,7 +170,16 @@ button.ghost:hover {
     gap: 8px;
 }
 
-.zone-field > .card-grid,
+.zone-field > .card-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-content: start;
+    gap: 8px;
+    width: fit-content;
+    margin: 0;
+}
+
 .zone-hand > .card-grid {
     display: flex;
     flex-wrap: nowrap;
@@ -176,27 +194,7 @@ button.ghost:hover {
 .zone-hand > .card-grid > .card {
     flex: 0 0 210px;
     width: 210px;
-    min-height: 290px;
-}
-
-.zone-hand-actions > .card-grid {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    align-content: start;
-    gap: 8px;
-    width: fit-content;
-    margin: 0;
-}
-
-.zone-hand-actions > .card-grid > .card {
-    flex: 0 0 210px;
-    width: 210px;
-    min-height: 290px;
-}
-
-.zone-hand-actions > .card-grid > .hand-action-card {
-    min-height: 240px;
+    height: 320px;
 }
 
 .card {
@@ -313,6 +311,46 @@ button.ghost:hover {
     padding: 4px 6px;
 }
 
+.zone-field .card.field-tools-card {
+    border-color: #7b8294;
+    background: linear-gradient(135deg, #444a57 0%, #565d6d 50%, #404654 100%);
+}
+
+.zone-field .field-tools-card .card-icon {
+    border-color: #8e96a9;
+    background: rgba(18, 21, 30, 0.36);
+}
+
+.field-tools-label {
+    opacity: 0.75;
+}
+
+.field-tools-action {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    font-size: 26px;
+    line-height: 1;
+    padding: 4px 6px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    user-select: none;
+}
+
+.field-tools-action:hover {
+    background: transparent;
+    opacity: 0.85;
+}
+
+.field-tools-action[disabled] {
+    opacity: 0.35;
+    filter: grayscale(1) saturate(0.1);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .card.done {
     opacity: 0.8;
 }
@@ -407,16 +445,16 @@ button.ghost:hover {
 }
 
 .hand-action-card {
-    border-color: #7b8294;
-    background: linear-gradient(135deg, #444a57 0%, #565d6d 50%, #404654 100%);
+    border: none;
+    background: transparent;
     grid-template-rows: 1fr;
     gap: 0;
     cursor: pointer;
 }
 
 .hand-action-card .card-icon {
-    border-color: #8e96a9;
-    background: rgba(18, 21, 30, 0.36);
+    border: none;
+    background: transparent;
 }
 
 .hand-action-card .hand-action-label {
@@ -491,6 +529,11 @@ button.ghost:hover {
     display: none;
 }
 
+.field-slot-spacer {
+    visibility: hidden;
+    pointer-events: none;
+}
+
 .zone-field .dummy-zone-card {
     background: linear-gradient(
         135deg,
@@ -542,6 +585,23 @@ button.ghost:hover {
     box-shadow:
         0 10px 20px rgba(0, 0, 0, 0.28),
         inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.pile-segment-ice .pile-card-ice {
+    border-color: var(--ice);
+    background: linear-gradient(
+        145deg,
+        #1b3e56 0%,
+        #2b5d7b 20%,
+        #377ea3 38%,
+        #3f99c0 52%,
+        #2f7fa6 66%,
+        #255f82 82%,
+        #1a4665 100%
+    );
+    box-shadow:
+        0 10px 20px rgba(0, 0, 0, 0.28),
+        inset 0 0 0 1px rgba(220, 245, 255, 0.14);
 }
 
 .deck-pile {
@@ -607,8 +667,20 @@ button.ghost:hover {
     cursor: pointer;
 }
 
+.ice-pile {
+    position: relative;
+    min-height: 260px;
+    width: 230px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
 .discard-pile-empty {
     cursor: default;
+    opacity: 0.5;
+}
+
+.ice-pile-empty {
     opacity: 0.5;
 }
 
@@ -649,6 +721,11 @@ button.ghost:hover {
     width: 100%;
 }
 
+.pile-card-ice .pile-card-icon {
+    border-color: var(--ice);
+    background: #10293a;
+}
+
 .pile-card-icon img {
     width: 100%;
     height: 100%;
@@ -681,7 +758,8 @@ button.ghost:hover {
 }
 
 .deck-inspector,
-.discard-inspector {
+.discard-inspector,
+.freeze-inspector {
     border: 1px solid var(--line);
     background: var(--panel);
     padding: 12px;
@@ -716,7 +794,8 @@ button.ghost:hover {
 }
 
 .deck-inspector-header,
-.discard-inspector-header {
+.discard-inspector-header,
+.freeze-inspector-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -804,7 +883,8 @@ button.ghost:hover {
 }
 
 .deck-inspector-header h3,
-.discard-inspector-header h3 {
+.discard-inspector-header h3,
+.freeze-inspector-header h3 {
     margin: 0;
     font-size: 14px;
     text-transform: uppercase;
@@ -813,7 +893,8 @@ button.ghost:hover {
 }
 
 .deck-inspector-header .ghost,
-.discard-inspector-header .ghost {
+.discard-inspector-header .ghost,
+.freeze-inspector-header .ghost {
     min-width: 34px;
     font-size: 22px;
     line-height: 1;
@@ -854,7 +935,8 @@ button.ghost:hover {
 }
 
 .deck-inspector-grid,
-.discard-inspector-grid {
+.discard-inspector-grid,
+.freeze-inspector-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 10px;
@@ -896,10 +978,29 @@ button.ghost:hover {
     );
 }
 
+.freeze-inspector .card,
+.freeze-inspector .card-icon {
+    border-color: var(--ice);
+}
+
+.freeze-inspector .card {
+    background: linear-gradient(
+        145deg,
+        #1b3e56 0%,
+        #2b5d7b 20%,
+        #377ea3 38%,
+        #3f99c0 52%,
+        #2f7fa6 66%,
+        #255f82 82%,
+        #1a4665 100%
+    );
+}
+
 .deck-inspector .card,
-.discard-inspector .card {
-    min-height: 280px;
-    height: 280px;
+.discard-inspector .card,
+.freeze-inspector .card {
+    min-height: 320px;
+    height: 320px;
 }
 
 .empty {
@@ -913,15 +1014,17 @@ button.ghost:hover {
         grid-template-columns: 1fr;
         grid-template-areas:
             "field"
-            "side"
             "hand"
-            "hand-actions";
+            "deck"
+            "side"
+            "ice";
     }
 
     .zone-side-piles,
     .zone-field,
-    .zone-hand,
-    .zone-hand-actions {
+    .zone-deck,
+    .zone-ice,
+    .zone-hand {
         display: block;
     }
 }

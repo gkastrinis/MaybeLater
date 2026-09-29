@@ -98,11 +98,26 @@ function syncAllTruncatedTitleTooltips(root) {
     titles.forEach(syncTruncatedTitleTooltip);
 }
 
+function closeOpenModal() {
+    const modalRoot = document.getElementById("modal-root");
+    if (!modalRoot) return;
+
+    const openModal = modalRoot.querySelector(".modal-overlay");
+    if (!openModal) return;
+
+    modalRoot.innerHTML = "";
+}
+
 document.addEventListener("mouseover", function (event) {
     const titleNode = event.target.closest(".card-title[data-full-title], .pile-card-title[data-full-title]");
     if (titleNode) {
         syncTruncatedTitleTooltip(titleNode);
     }
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    closeOpenModal();
 });
 
 window.addEventListener("resize", function () {

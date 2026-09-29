@@ -16,10 +16,11 @@ var (
 	newCardModalTemplate     = template.Must(template.ParseFiles("templates/new_card_modal.html"))
 	deckInspectorTemplate    = template.Must(template.ParseFiles("templates/deck_inspector.html"))
 	discardInspectorTemplate = template.Must(template.ParseFiles("templates/discard_inspector.html"))
+	freezeInspectorTemplate  = template.Must(template.ParseFiles("templates/freeze_inspector.html"))
 )
 
 const (
-	handLimit  = 7
+	handLimit  = 5
 	fieldLimit = 3
 )
 
@@ -236,6 +237,29 @@ func DiscardShuffle(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func FreezeShuffle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	_, err := db.Exec(`
+		UPDATE cards
+		SET updated_at = strftime(
+			'%Y-%m-%d %H:%M:%f',
+			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
+		)
+		WHERE zone = ?
+	`, ZoneFrozen)
+	if err != nil {
+		http.Error(w, "Failed to shuffle ice pile", http.StatusInternalServerError)
+		log.Printf("shuffle ice pile: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
 func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -292,6 +316,65 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 
 	if err := discardInspectorTemplate.Execute(w, data); err != nil {
 		log.Printf("render discard inspector: %v", err)
+	}
+}
+
+func ViewFreezePile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if r.URL.Query().Get("close") == "1" {
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
+		FROM cards
+		WHERE zone = ?
+		ORDER BY updated_at DESC, id DESC
+	`, ZoneFrozen)
+	if err != nil {
+		http.Error(w, "Failed to load ice pile", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	cards := []Card{}
+	for rows.Next() {
+		var card Card
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone); err != nil {
+			http.Error(w, "Failed to load ice pile", http.StatusInternalServerError)
+			return
+		}
+		normalizeCardMedia(&card)
+		cards = append(cards, card)
+	}
+
+	if err := rows.Err(); err != nil {
+		http.Error(w, "Failed to load ice pile", http.StatusInternalServerError)
+		return
+	}
+
+	handCount, err := countCardsInZone(ZoneHand)
+	if err != nil {
+		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		Cards      []Card
+		Count      int
+		IsHandFull bool
+	}{
+		Cards:      cards,
+		Count:      len(cards),
+		IsHandFull: handCount >= handLimit,
+	}
+
+	if err := freezeInspectorTemplate.Execute(w, data); err != nil {
+		log.Printf("render freeze inspector: %v", err)
 	}
 }
 
@@ -462,6 +545,7 @@ func loadBoardData() (BoardData, error) {
 		Hand:    ZoneData{Name: string(ZoneHand), Label: "Hand Cards"},
 		Field:   ZoneData{Name: string(ZoneField), Label: "Field"},
 		Discard: ZoneData{Name: string(ZoneDiscard), Label: "Discard Pile"},
+		Frozen:  ZoneData{Name: string(ZoneFrozen), Label: "Ice Pile"},
 	}
 
 	for rows.Next() {
@@ -480,6 +564,8 @@ func loadBoardData() (BoardData, error) {
 			data.Field.Cards = append(data.Field.Cards, card)
 		case ZoneDiscard:
 			data.Discard.Cards = append(data.Discard.Cards, card)
+		case ZoneFrozen:
+			data.Frozen.Cards = append(data.Frozen.Cards, card)
 		}
 	}
 
@@ -489,6 +575,7 @@ func loadBoardData() (BoardData, error) {
 
 	data.Deck.Preview = firstNCards(data.Deck.Cards, 5)
 	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
+	data.Frozen.Preview = firstNCards(data.Frozen.Cards, 5)
 	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
 	data.FieldPlaceholderBadges = fieldPlaceholderBadges(len(data.Field.Cards), fieldLimit)
 	data.IsDeckEmpty = len(data.Deck.Cards) == 0
@@ -596,11 +683,13 @@ func transitionZone(current Zone, action string) (Zone, bool) {
 	case "bench":
 		return ZoneHand, current == ZoneField
 	case "redeck":
-		return ZoneDeck, current == ZoneField || current == ZoneDiscard
+		return ZoneDeck, current == ZoneField || current == ZoneDiscard || current == ZoneFrozen
 	case "complete":
 		return ZoneDiscard, current == ZoneField
+	case "freeze":
+		return ZoneFrozen, current == ZoneField
 	case "recover":
-		return ZoneHand, current == ZoneDiscard
+		return ZoneHand, current == ZoneDiscard || current == ZoneFrozen
 	default:
 		return "", false
 	}
