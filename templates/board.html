@@ -184,7 +184,7 @@
                             hx-get="/card/new"
                             hx-target="#modal-root"
                             hx-swap="innerHTML">
-                            <button class="action-pile-button" type="submit" title="Add new card">+</button>
+                            <button class="action-pile-button action-pile-button-add" type="submit" title="Add new card">+</button>
                         </form>
 
                         {{if or $.IsHandFull $.IsDeckEmpty}}
@@ -212,6 +212,13 @@
                             <button class="action-pile-button" type="submit" title="Shuffle deck">🔀</button>
                         </form>
                         {{end}}
+
+                        <form
+                            hx-get="/stats/view"
+                            hx-target="#modal-root"
+                            hx-swap="innerHTML">
+                            <button class="action-pile-button" type="submit" title="Card kind stats">📊</button>
+                        </form>
                     </div>
                 </article>
             </div>

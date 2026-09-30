@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -17,6 +18,7 @@ var (
 	deckInspectorTemplate    = template.Must(template.ParseFiles("templates/deck_inspector.html"))
 	discardInspectorTemplate = template.Must(template.ParseFiles("templates/discard_inspector.html"))
 	freezeInspectorTemplate  = template.Must(template.ParseFiles("templates/freeze_inspector.html"))
+	statsInspectorTemplate   = template.Must(template.ParseFiles("templates/stats_inspector.html"))
 )
 
 const (
@@ -436,6 +438,162 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 
 	if err := deckInspectorTemplate.Execute(w, data); err != nil {
 		log.Printf("render deck inspector: %v", err)
+	}
+}
+
+type KindStats struct {
+	Kind         string
+	Label        string
+	Icon         string
+	Total        int
+	BarPercent   float64
+	FieldCount   int
+	HandCount    int
+	DeckCount    int
+	DiscardCount int
+	IceCount     int
+	FieldPercent float64
+	HandPercent  float64
+	DeckPercent  float64
+	DiscardPct   float64
+	IcePercent   float64
+}
+
+func ViewStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if r.URL.Query().Get("close") == "1" {
+		return
+	}
+
+	boardData, err := loadBoardData()
+	if err != nil {
+		http.Error(w, "Failed to load stats", http.StatusInternalServerError)
+		log.Printf("load stats: %v", err)
+		return
+	}
+
+	rows := buildKindStatsRows(boardData)
+	data := struct {
+		Rows []KindStats
+	}{
+		Rows: rows,
+	}
+
+	if err := statsInspectorTemplate.Execute(w, data); err != nil {
+		log.Printf("render stats inspector: %v", err)
+	}
+}
+
+func buildKindStatsRows(boardData BoardData) []KindStats {
+	statsByKind := map[string]*KindStats{}
+	accumulateZoneKindStats(statsByKind, boardData.Field.Cards, ZoneField)
+	accumulateZoneKindStats(statsByKind, boardData.Hand.Cards, ZoneHand)
+	accumulateZoneKindStats(statsByKind, boardData.Deck.Cards, ZoneDeck)
+	accumulateZoneKindStats(statsByKind, boardData.Discard.Cards, ZoneDiscard)
+	accumulateZoneKindStats(statsByKind, boardData.Frozen.Cards, ZoneFrozen)
+	finalizeKindStats(statsByKind)
+
+	knownOrder := []string{"game", "book", "series", "movie", "other"}
+	rows := make([]KindStats, 0, len(statsByKind))
+	usedKinds := map[string]bool{}
+
+	for _, kind := range knownOrder {
+		row, ok := statsByKind[kind]
+		if !ok || row.Total == 0 {
+			continue
+		}
+		rows = append(rows, *row)
+		usedKinds[kind] = true
+	}
+
+	remaining := make([]string, 0, len(statsByKind))
+	for kind, row := range statsByKind {
+		if row.Total == 0 || usedKinds[kind] {
+			continue
+		}
+		remaining = append(remaining, kind)
+	}
+	sort.Strings(remaining)
+
+	for _, kind := range remaining {
+		rows = append(rows, *statsByKind[kind])
+	}
+
+	return rows
+}
+
+func accumulateZoneKindStats(statsByKind map[string]*KindStats, cards []Card, zone Zone) {
+	for _, card := range cards {
+		kind := normalizeKind(card.Kind)
+		row, exists := statsByKind[kind]
+		if !exists {
+			row = &KindStats{
+				Kind:  kind,
+				Label: displayLabelForKind(kind),
+				Icon:  defaultIconForKind(kind),
+			}
+			statsByKind[kind] = row
+		}
+
+		row.Total++
+		switch zone {
+		case ZoneField:
+			row.FieldCount++
+		case ZoneHand:
+			row.HandCount++
+		case ZoneDeck:
+			row.DeckCount++
+		case ZoneDiscard:
+			row.DiscardCount++
+		case ZoneFrozen:
+			row.IceCount++
+		}
+	}
+}
+
+func finalizeKindStats(statsByKind map[string]*KindStats) {
+	maxKindTotal := 0
+	for _, row := range statsByKind {
+		if row.Total > maxKindTotal {
+			maxKindTotal = row.Total
+		}
+	}
+	if maxKindTotal <= 0 {
+		return
+	}
+
+	maxScale := 100.0 / float64(maxKindTotal)
+	for _, row := range statsByKind {
+		if row.Total == 0 {
+			continue
+		}
+
+		row.BarPercent = float64(row.Total) * maxScale
+		totalScale := 100.0 / float64(row.Total)
+		row.FieldPercent = float64(row.FieldCount) * totalScale
+		row.HandPercent = float64(row.HandCount) * totalScale
+		row.DeckPercent = float64(row.DeckCount) * totalScale
+		row.DiscardPct = float64(row.DiscardCount) * totalScale
+		row.IcePercent = float64(row.IceCount) * totalScale
+	}
+}
+
+func displayLabelForKind(kind string) string {
+	switch kind {
+	case "movie":
+		return "Movie"
+	case "game":
+		return "Game"
+	case "book":
+		return "Book"
+	case "series":
+		return "Series"
+	default:
+		return "Other"
 	}
 }
 

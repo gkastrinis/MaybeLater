@@ -1,0 +1,42 @@
+<section class="modal-overlay">
+    <div class="modal-backdrop"
+        hx-get="/stats/view?close=1"
+        hx-target="#modal-root"
+        hx-swap="innerHTML"></div>
+
+    <div class="modal-shell modal-shell-small stats-inspector">
+        <div class="stats-inspector-header">
+            <h3>Card Stats</h3>
+        </div>
+
+        <div class="stats-legend">
+            <span><i class="stats-dot stats-dot-field"></i>Field</span>
+            <span><i class="stats-dot stats-dot-hand"></i>Hand</span>
+            <span><i class="stats-dot stats-dot-deck"></i>Deck</span>
+            <span><i class="stats-dot stats-dot-discard"></i>Discard</span>
+            <span><i class="stats-dot stats-dot-ice"></i>Ice</span>
+        </div>
+
+        <div class="stats-grid">
+            {{range .Rows}}
+            <article class="stats-row">
+                <div class="stats-kind-head">
+                    <span class="stats-kind-icon" aria-hidden="true">{{.Icon}}</span>
+                    <span class="stats-kind-name">{{.Label}}</span>
+                    <span class="stats-kind-total">{{.Total}}</span>
+                </div>
+
+                <div class="stats-kind-bar" style="width: {{printf "%.4f" .BarPercent}}%;">
+                    <span class="stats-segment stats-segment-field" style="width: {{printf "%.4f" .FieldPercent}}%;" title="Field · {{.FieldCount}}"></span>
+                    <span class="stats-segment stats-segment-hand" style="width: {{printf "%.4f" .HandPercent}}%;" title="Hand · {{.HandCount}}"></span>
+                    <span class="stats-segment stats-segment-deck" style="width: {{printf "%.4f" .DeckPercent}}%;" title="Deck · {{.DeckCount}}"></span>
+                    <span class="stats-segment stats-segment-discard" style="width: {{printf "%.4f" .DiscardPct}}%;" title="Discard · {{.DiscardCount}}"></span>
+                    <span class="stats-segment stats-segment-ice" style="width: {{printf "%.4f" .IcePercent}}%;" title="Ice · {{.IceCount}}"></span>
+                </div>
+            </article>
+            {{else}}
+            <p class="empty">No cards on the board yet.</p>
+            {{end}}
+        </div>
+    </div>
+</section>
