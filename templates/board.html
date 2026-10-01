@@ -51,7 +51,6 @@
             </article>
             {{end}}
             <article class="card field-slot-spacer" aria-hidden="true"></article>
-
             <article class="field-deck-slot">
                 <div class="deck-pile-stack">
                     {{if .Deck.Preview}}
@@ -103,6 +102,14 @@
                         {{.Icon}}
                         {{end}}
                     </div>
+                </article>
+                {{end}}
+                {{if gt (len .Discard.Cards) 5}}
+                <article class="pile-card pile-card-overflow" aria-hidden="true">
+                    <div class="pile-card-head">
+                        <div class="pile-card-title">...</div>
+                    </div>
+                    <div class="pile-card-icon pile-card-overflow-art"></div>
                 </article>
                 {{end}}
             </div>
@@ -168,61 +175,34 @@
         </div>
     </div>
 
-    <div class="zone zone-deck">
-        <div class="pile-segment pile-segment-deck">
-            <div class="action-pile-wrap">
-                <article class="pile-card action-pile-card">
-                    <div class="pile-card-head">
-                        <div class="pile-card-title">Actions</div>
-                        <div class="pile-card-kind-icon">⚙️</div>
-                    </div>
-                    <div class="pile-card-icon">
-                        <span class="action-pile-label">⚙️</span>
-                    </div>
-                    <div class="action-pile-actions">
-                        <form
-                            hx-get="/card/new"
-                            hx-target="#modal-root"
-                            hx-swap="innerHTML">
-                            <button class="action-pile-button action-pile-button-add" type="submit" title="Add new card">+</button>
-                        </form>
+    <div class="global-actions-stack" aria-label="Global actions">
+        <form hx-get="/card/new" hx-target="#modal-root" hx-swap="innerHTML">
+            <button class="global-action-button global-action-button-add" type="submit" title="Add new card">+</button>
+        </form>
 
-                        {{if or $.IsHandFull $.IsDeckEmpty}}
-                        <form>
-                            <button class="action-pile-button" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Deck empty{{end}}" disabled>🫳</button>
-                        </form>
-                        {{else}}
-                        <form
-                            hx-post="/deck/draw"
-                            hx-target="#board"
-                            hx-swap="innerHTML">
-                            <button class="action-pile-button" type="submit" title="Draw to hand">🫳</button>
-                        </form>
-                        {{end}}
+        {{if or $.IsHandFull $.IsDeckEmpty}}
+        <form>
+            <button class="global-action-button" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Deck empty{{end}}" disabled>🫳</button>
+        </form>
+        {{else}}
+        <form hx-post="/deck/draw" hx-target="#board" hx-swap="innerHTML">
+            <button class="global-action-button" type="submit" title="Draw to hand">🫳</button>
+        </form>
+        {{end}}
 
-                        {{if $.IsDeckEmpty}}
-                        <form>
-                            <button class="action-pile-button" type="submit" title="Deck empty" disabled>🔀</button>
-                        </form>
-                        {{else}}
-                        <form
-                            hx-post="/deck/shuffle"
-                            hx-target="#board"
-                            hx-swap="innerHTML">
-                            <button class="action-pile-button" type="submit" title="Shuffle deck">🔀</button>
-                        </form>
-                        {{end}}
+        {{if $.IsDeckEmpty}}
+        <form>
+            <button class="global-action-button" type="submit" title="Deck empty" disabled>🔀</button>
+        </form>
+        {{else}}
+        <form hx-post="/deck/shuffle" hx-target="#board" hx-swap="innerHTML">
+            <button class="global-action-button" type="submit" title="Shuffle deck">🔀</button>
+        </form>
+        {{end}}
 
-                        <form
-                            hx-get="/stats/view"
-                            hx-target="#modal-root"
-                            hx-swap="innerHTML">
-                            <button class="action-pile-button" type="submit" title="Card kind stats">📊</button>
-                        </form>
-                    </div>
-                </article>
-            </div>
-        </div>
+        <form hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
+            <button class="global-action-button" type="submit" title="Card kind stats">📊</button>
+        </form>
     </div>
 
     <div class="zone zone-ice">
@@ -248,6 +228,14 @@
                         {{.Icon}}
                         {{end}}
                     </div>
+                </article>
+                {{end}}
+                {{if gt (len .Frozen.Cards) 5}}
+                <article class="pile-card pile-card-ice pile-card-overflow" aria-hidden="true">
+                    <div class="pile-card-head">
+                        <div class="pile-card-title">...</div>
+                    </div>
+                    <div class="pile-card-icon pile-card-overflow-art"></div>
                 </article>
                 {{end}}
             </div>
