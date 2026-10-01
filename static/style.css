@@ -75,12 +75,12 @@ button.ghost:hover {
     display: grid;
     gap: 10px;
     padding: 10px;
-    grid-template-columns: max-content max-content max-content;
+    grid-template-columns: repeat(5, 210px);
     justify-content: center;
     grid-template-areas:
-        "field field field"
-        "hand hand hand"
-        "deck side ice";
+        "field field field field field"
+        "hand hand hand hand hand"
+        "side side ice ice deck";
 }
 
 .zone {
@@ -92,13 +92,13 @@ button.ghost:hover {
 .zone-deck {
     grid-area: deck;
     width: fit-content;
-    justify-self: start;
+    justify-self: center;
 }
 
 .zone-ice {
     grid-area: ice;
     width: fit-content;
-    justify-self: start;
+    justify-self: center;
 }
 
 .zone-field {
@@ -120,7 +120,7 @@ button.ghost:hover {
     justify-content: center;
     gap: 24px;
     width: fit-content;
-    justify-self: start;
+    justify-self: center;
     min-height: 0;
 }
 
@@ -133,7 +133,7 @@ button.ghost:hover {
 
 .pile-segment-deck {
     grid-template-rows: auto;
-    min-width: 250px;
+    min-width: 230px;
 }
 
 .pile-segment-discard {
@@ -626,7 +626,7 @@ button.ghost:hover {
 .action-pile-wrap {
     position: relative;
     min-height: 260px;
-    width: 230px;
+    width: 200px;
 }
 
 .action-pile-card {
@@ -768,7 +768,7 @@ button.ghost:hover {
 }
 
 .action-pile-wrap .action-pile-card {
-    transform: translate(34px, 0px) rotate(0deg);
+    transform: translate(20px, 0px) rotate(0deg);
     border-color: #e8edf8;
 }
 
