@@ -20,7 +20,7 @@
 
     <div class="freeze-inspector-grid">
         {{range .Cards}}
-        <article class="card done">
+        <article class="card done{{if .IsThawed}} freeze-card-thawed{{end}}">
             <div class="card-head">
                 <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                 <div class="card-kind-icon" title="{{.Kind}}">
@@ -34,7 +34,21 @@
                 {{.Icon}}
                 {{end}}
             </div>
-            <div class="card-actions">
+            <div class="card-actions field-card-actions">
+                <form
+                    hx-post="/card/move"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/freeze/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    {{if .IsThawed}}
+                    <input type="hidden" name="action" value="refreeze">
+                    <button type="submit" title="Refreeze">🧊</button>
+                    {{else}}
+                    <input type="hidden" name="action" value="thaw">
+                    <button type="submit" title="Thaw">♨️</button>
+                    {{end}}
+                </form>
                 <form
                     hx-post="/card/move"
                     hx-target="#board"

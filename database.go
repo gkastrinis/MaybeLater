@@ -32,7 +32,8 @@ func InitDB() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
-			pile_index INTEGER NOT NULL DEFAULT 0
+			pile_index INTEGER NOT NULL DEFAULT 0,
+			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
 		)
 	`)
 	if err != nil {
@@ -65,6 +66,10 @@ func ensureCardsSchema() error {
 	if err != nil {
 		return err
 	}
+	hasIsThawed, err := tableHasColumn("cards", "is_thawed")
+	if err != nil {
+		return err
+	}
 	hasUpdatedAt, err := tableHasColumn("cards", "updated_at")
 	if err != nil {
 		return err
@@ -78,6 +83,7 @@ func ensureCardsSchema() error {
 		!strings.Contains(createSQL, "'frozen'") ||
 		!hasImageURL ||
 		!hasPileIndex ||
+		!hasIsThawed ||
 		hasUpdatedAt ||
 		hasCreatedAt
 	if !requiresMigration {
@@ -103,7 +109,8 @@ func ensureCardsSchema() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
-			pile_index INTEGER NOT NULL DEFAULT 0
+			pile_index INTEGER NOT NULL DEFAULT 0,
+			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
 		)
 	`)
 	if err != nil {
@@ -126,6 +133,7 @@ func ensureCardsSchema() error {
 				icon,
 				COALESCE(image_url, '') AS image_url,
 				CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END AS normalized_zone,
+				` + thawedExprForMigration(hasIsThawed) + ` AS normalized_thawed,
 				ROW_NUMBER() OVER (
 					PARTITION BY CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END
 					ORDER BY ` + orderExpr + `
@@ -133,8 +141,8 @@ func ensureCardsSchema() error {
 			FROM cards
 			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'continuous')
 		)
-		INSERT INTO cards_new(id, title, kind, icon, image_url, zone, pile_index)
-		SELECT id, title, kind, icon, image_url, normalized_zone, normalized_index
+		INSERT INTO cards_new(id, title, kind, icon, image_url, zone, pile_index, is_thawed)
+		SELECT id, title, kind, icon, image_url, normalized_zone, normalized_index, normalized_thawed
 		FROM ordered_cards
 	`
 
@@ -155,6 +163,13 @@ func ensureCardsSchema() error {
 
 	err = tx.Commit()
 	return err
+}
+
+func thawedExprForMigration(hasIsThawed bool) string {
+	if hasIsThawed {
+		return "COALESCE(is_thawed, 0)"
+	}
+	return "0"
 }
 
 func tableHasColumn(table, column string) (bool, error) {

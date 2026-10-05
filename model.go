@@ -17,6 +17,7 @@ type Card struct {
 	Icon     string
 	ImageURL string
 	Zone     Zone
+	IsThawed bool
 }
 
 type ZoneData struct {
@@ -25,14 +26,14 @@ type ZoneData struct {
 }
 
 type BoardData struct {
-	Deck                   ZoneData
-	Hand                   ZoneData
-	Field                  ZoneData
-	Discard                ZoneData
-	Frozen                 ZoneData
-	HandPlaceholderPos     []int
-	FieldPlaceholderPos    []int
-	IsDeckEmpty            bool
-	IsHandFull             bool
-	IsFieldFull            bool
+	Deck                ZoneData
+	Hand                ZoneData
+	Field               ZoneData
+	Discard             ZoneData
+	Frozen              ZoneData
+	HandPlaceholderPos  []int
+	FieldPlaceholderPos []int
+	IsDeckEmpty         bool
+	IsHandFull          bool
+	IsFieldFull         bool
 }

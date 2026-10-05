@@ -209,7 +209,7 @@
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
                 {{range .Frozen.Preview}}
-                <article class="pile-card pile-card-ice" title="{{.Title}}">
+                <article class="pile-card pile-card-ice{{if .IsThawed}} pile-card-ice-thawed{{end}}" title="{{.Title}}">
                     <div class="pile-card-head">
                         <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                         <div class="pile-card-kind-icon" title="{{.Kind}}">

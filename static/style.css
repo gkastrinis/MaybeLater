@@ -543,6 +543,23 @@ button.ghost:hover {
         inset 0 0 0 1px rgba(220, 245, 255, 0.14);
 }
 
+.pile-segment-ice .pile-card-ice.pile-card-ice-thawed {
+    border-color: #c1cfde;
+    background: linear-gradient(
+        145deg,
+        #c8d2de 0%,
+        #c1ccd9 22%,
+        #b7c3d2 40%,
+        #afbdce 54%,
+        #aebdce 68%,
+        #acbccd 84%,
+        #a8b7c9 100%
+    );
+    box-shadow:
+        0 10px 20px rgba(0, 0, 0, 0.26),
+        inset 0 0 0 1px rgba(86, 103, 129, 0.16);
+}
+
 .deck-pile {
     position: relative;
     min-height: 260px;
@@ -770,6 +787,16 @@ button.ghost:hover {
 .pile-card-ice .pile-card-icon {
     border-color: var(--ice);
     background: #10293a;
+}
+
+.pile-card-ice.pile-card-ice-thawed .pile-card-icon {
+    border-color: #b6c5d8;
+    background: #d8e2ee;
+}
+
+.pile-card-ice.pile-card-ice-thawed .pile-card-title,
+.pile-card-ice.pile-card-ice-thawed .pile-card-kind-icon {
+    color: #324865;
 }
 
 .pile-card-icon img {
@@ -1171,6 +1198,34 @@ button.ghost:hover {
         #255f82 82%,
         #1a4665 100%
     );
+}
+
+.freeze-inspector .card.freeze-card-thawed {
+    border-color: #c1cfde;
+    background: linear-gradient(
+        145deg,
+        #c8d2de 0%,
+        #c1ccd9 22%,
+        #b7c3d2 40%,
+        #afbdce 54%,
+        #aebdce 68%,
+        #acbccd 84%,
+        #a8b7c9 100%
+    );
+}
+
+.freeze-inspector .card.freeze-card-thawed .card-icon {
+    border-color: #b6c5d8;
+    background: #d8e2ee;
+}
+
+.freeze-inspector .card.freeze-card-thawed .card-title,
+.freeze-inspector .card.freeze-card-thawed .card-kind-icon {
+    color: #1f3350;
+}
+
+.freeze-inspector .card.freeze-card-thawed .card-actions button {
+    color: #1f3350;
 }
 
 .deck-inspector .card,
