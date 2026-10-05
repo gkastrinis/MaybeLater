@@ -1,4 +1,46 @@
 <section class="board-layout">
+    <div class="zone zone-side-discard">
+        <div class="pile-segment pile-segment-discard">
+            {{if .Discard.Preview}}
+            <div
+                class="discard-pile"
+                hx-get="/discard/view"
+                hx-target="#modal-root"
+                hx-swap="innerHTML">
+                {{range .Discard.Preview}}
+                <article class="pile-card" title="{{.Title}}">
+                    <div class="pile-card-head">
+                        <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
+                        <div class="pile-card-kind-icon" title="{{.Kind}}">
+                            {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
+                        </div>
+                    </div>
+                    <div class="pile-card-icon">
+                        {{if .ImageURL}}
+                        <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
+                        {{else}}
+                        {{.Icon}}
+                        {{end}}
+                    </div>
+                </article>
+                {{end}}
+                {{if gt (len .Discard.Cards) 5}}
+                <article class="pile-card pile-card-overflow" aria-hidden="true"></article>
+                {{end}}
+            </div>
+            {{else}}
+            <div class="discard-pile discard-pile-empty" aria-hidden="true">
+                <article class="pile-card">
+                    <div class="pile-card-head">
+                        <div class="pile-card-title">Done Pile</div>
+                    </div>
+                    <div class="pile-card-icon">🏆</div>
+                </article>
+            </div>
+            {{end}}
+        </div>
+    </div>
+
     <div class="zone zone-field">
         <div class="card-grid">
             {{range .Field.Cards}}
@@ -6,7 +48,7 @@
                 <div class="card-head">
                     <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                     <div class="card-kind-icon" title="{{.Kind}}">
-                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else}}🎴{{end}}
+                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
                     </div>
                 </div>
                 <div class="card-icon">
@@ -56,6 +98,7 @@
                     {{if .Deck.Preview}}
                     <div
                         class="deck-pile deck-pile-field"
+                        data-count="{{len .Deck.Cards}}"
                         hx-get="/deck/view"
                         hx-target="#modal-root"
                         hx-swap="innerHTML">
@@ -67,7 +110,7 @@
                         {{end}}
                     </div>
                     {{else}}
-                    <div class="deck-pile deck-pile-empty deck-pile-field" aria-hidden="true">
+                    <div class="deck-pile deck-pile-empty deck-pile-field" data-count="{{len .Deck.Cards}}" aria-hidden="true">
                         <article class="deck-back-card deck-back-card-field">
                             <div class="deck-back-pattern"></div>
                             <div class="deck-back-bolt">🃏</div>
@@ -79,54 +122,6 @@
         </div>
     </div>
 
-    <div class="zone zone-side-piles">
-        <div class="pile-segment pile-segment-discard">
-            {{if .Discard.Preview}}
-            <div
-                class="discard-pile"
-                hx-get="/discard/view"
-                hx-target="#modal-root"
-                hx-swap="innerHTML">
-                {{range .Discard.Preview}}
-                <article class="pile-card" title="{{.Title}}">
-                    <div class="pile-card-head">
-                        <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
-                        <div class="pile-card-kind-icon" title="{{.Kind}}">
-                            {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else}}🎴{{end}}
-                        </div>
-                    </div>
-                    <div class="pile-card-icon">
-                        {{if .ImageURL}}
-                        <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
-                        {{else}}
-                        {{.Icon}}
-                        {{end}}
-                    </div>
-                </article>
-                {{end}}
-                {{if gt (len .Discard.Cards) 5}}
-                <article class="pile-card pile-card-overflow" aria-hidden="true">
-                    <div class="pile-card-head">
-                        <div class="pile-card-title">...</div>
-                    </div>
-                    <div class="pile-card-icon pile-card-overflow-art"></div>
-                </article>
-                {{end}}
-            </div>
-            {{else}}
-            <div class="discard-pile discard-pile-empty" aria-hidden="true">
-                <article class="pile-card">
-                    <div class="pile-card-head">
-                        <div class="pile-card-title">Discard Pile</div>
-                        <div class="pile-card-kind-icon">❔</div>
-                    </div>
-                    <div class="pile-card-icon">🏆</div>
-                </article>
-            </div>
-            {{end}}
-        </div>
-    </div>
-
     <div class="zone zone-hand">
         <div class="card-grid">
             {{range .Hand.Cards}}
@@ -134,7 +129,7 @@
                 <div class="card-head">
                     <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                     <div class="card-kind-icon" title="{{.Kind}}">
-                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else}}🎴{{end}}
+                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
                     </div>
                 </div>
                 <div class="card-icon">
@@ -205,7 +200,7 @@
         </form>
     </div>
 
-    <div class="zone zone-ice">
+    <div class="zone zone-side-ice">
         <div class="pile-segment pile-segment-ice">
             {{if .Frozen.Preview}}
             <div
@@ -218,7 +213,7 @@
                     <div class="pile-card-head">
                         <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                         <div class="pile-card-kind-icon" title="{{.Kind}}">
-                            {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else}}🎴{{end}}
+                            {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
                         </div>
                     </div>
                     <div class="pile-card-icon">
@@ -231,12 +226,7 @@
                 </article>
                 {{end}}
                 {{if gt (len .Frozen.Cards) 5}}
-                <article class="pile-card pile-card-ice pile-card-overflow" aria-hidden="true">
-                    <div class="pile-card-head">
-                        <div class="pile-card-title">...</div>
-                    </div>
-                    <div class="pile-card-icon pile-card-overflow-art"></div>
-                </article>
+                <article class="pile-card pile-card-ice pile-card-overflow" aria-hidden="true"></article>
                 {{end}}
             </div>
             {{else}}
@@ -244,7 +234,6 @@
                 <article class="pile-card pile-card-ice">
                     <div class="pile-card-head">
                         <div class="pile-card-title">Ice Pile</div>
-                        <div class="pile-card-kind-icon">❄️</div>
                     </div>
                     <div class="pile-card-icon">🧊</div>
                 </article>

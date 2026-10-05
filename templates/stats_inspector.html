@@ -13,7 +13,7 @@
             <span><i class="stats-dot stats-dot-field"></i>Field</span>
             <span><i class="stats-dot stats-dot-hand"></i>Hand</span>
             <span><i class="stats-dot stats-dot-deck"></i>Deck</span>
-            <span><i class="stats-dot stats-dot-discard"></i>Discard</span>
+            <span><i class="stats-dot stats-dot-discard"></i>Done</span>
             <span><i class="stats-dot stats-dot-ice"></i>Ice</span>
         </div>
 
@@ -30,7 +30,7 @@
                     <span class="stats-segment stats-segment-field" style="width: {{printf "%.4f" .FieldPercent}}%;" title="Field · {{.FieldCount}}"></span>
                     <span class="stats-segment stats-segment-hand" style="width: {{printf "%.4f" .HandPercent}}%;" title="Hand · {{.HandCount}}"></span>
                     <span class="stats-segment stats-segment-deck" style="width: {{printf "%.4f" .DeckPercent}}%;" title="Deck · {{.DeckCount}}"></span>
-                    <span class="stats-segment stats-segment-discard" style="width: {{printf "%.4f" .DiscardPct}}%;" title="Discard · {{.DiscardCount}}"></span>
+                    <span class="stats-segment stats-segment-discard" style="width: {{printf "%.4f" .DiscardPct}}%;" title="Done · {{.DiscardCount}}"></span>
                     <span class="stats-segment stats-segment-ice" style="width: {{printf "%.4f" .IcePercent}}%;" title="Ice · {{.IceCount}}"></span>
                 </div>
             </article>

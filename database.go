@@ -32,34 +32,21 @@ func InitDB() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
-			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+			pile_index INTEGER NOT NULL DEFAULT 0
 		)
 	`)
 	if err != nil {
 		return err
 	}
 
-	if err := addColumnIfMissing("cards", "image_url", "TEXT"); err != nil {
-		return err
-	}
-
-	if err := ensureCardsSupportsFrozenZone(); err != nil {
+	if err := ensureCardsSchema(); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func addColumnIfMissing(table, column, definition string) error {
-	_, err := db.Exec("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition)
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		return err
-	}
-	return nil
-}
-
-func ensureCardsSupportsFrozenZone() error {
+func ensureCardsSchema() error {
 	var createSQL string
 	err := db.QueryRow(`
 		SELECT COALESCE(sql, '')
@@ -70,7 +57,30 @@ func ensureCardsSupportsFrozenZone() error {
 		return err
 	}
 
-	if strings.Contains(createSQL, "'frozen'") {
+	hasImageURL, err := tableHasColumn("cards", "image_url")
+	if err != nil {
+		return err
+	}
+	hasPileIndex, err := tableHasColumn("cards", "pile_index")
+	if err != nil {
+		return err
+	}
+	hasUpdatedAt, err := tableHasColumn("cards", "updated_at")
+	if err != nil {
+		return err
+	}
+	hasCreatedAt, err := tableHasColumn("cards", "created_at")
+	if err != nil {
+		return err
+	}
+
+	requiresMigration := strings.Contains(createSQL, "'continuous'") ||
+		!strings.Contains(createSQL, "'frozen'") ||
+		!hasImageURL ||
+		!hasPileIndex ||
+		hasUpdatedAt ||
+		hasCreatedAt
+	if !requiresMigration {
 		return nil
 	}
 
@@ -93,19 +103,42 @@ func ensureCardsSupportsFrozenZone() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
-			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+			pile_index INTEGER NOT NULL DEFAULT 0
 		)
 	`)
 	if err != nil {
 		return err
 	}
 
-	_, err = tx.Exec(`
-		INSERT INTO cards_new(id, title, kind, icon, image_url, zone, created_at, updated_at)
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone, created_at, updated_at
-		FROM cards
-	`)
+	orderExpr := "id ASC"
+	if hasPileIndex {
+		orderExpr = "pile_index ASC, id ASC"
+	} else if hasUpdatedAt {
+		orderExpr = "updated_at ASC, id ASC"
+	}
+
+	insertSQL := `
+		WITH ordered_cards AS (
+			SELECT
+				id,
+				title,
+				kind,
+				icon,
+				COALESCE(image_url, '') AS image_url,
+				CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END AS normalized_zone,
+				ROW_NUMBER() OVER (
+					PARTITION BY CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END
+					ORDER BY ` + orderExpr + `
+				) AS normalized_index
+			FROM cards
+			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'continuous')
+		)
+		INSERT INTO cards_new(id, title, kind, icon, image_url, zone, pile_index)
+		SELECT id, title, kind, icon, image_url, normalized_zone, normalized_index
+		FROM ordered_cards
+	`
+
+	_, err = tx.Exec(insertSQL)
 	if err != nil {
 		return err
 	}
@@ -122,4 +155,35 @@ func ensureCardsSupportsFrozenZone() error {
 
 	err = tx.Commit()
 	return err
+}
+
+func tableHasColumn(table, column string) (bool, error) {
+	rows, err := db.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			cid        int
+			name       string
+			colType    string
+			notNull    int
+			defaultV   sql.NullString
+			primaryKey int
+		)
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &defaultV, &primaryKey); err != nil {
+			return false, err
+		}
+		if name == column {
+			return true, nil
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+
+	return false, nil
 }

@@ -166,7 +166,7 @@ func DeckDraw(w http.ResponseWriter, r *http.Request) {
 		SELECT id
 		FROM cards
 		WHERE zone = ?
-		ORDER BY updated_at DESC, id DESC
+		ORDER BY pile_index DESC, id DESC
 		LIMIT 1
 	`, ZoneDeck).Scan(&cardID)
 	if err != nil {
@@ -179,12 +179,7 @@ func DeckDraw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.Exec(`
-		UPDATE cards
-		SET zone = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ?
-	`, ZoneHand, cardID)
-	if err != nil {
+	if err := moveCardToZone(cardID, ZoneHand); err != nil {
 		http.Error(w, "Failed to draw from deck", http.StatusInternalServerError)
 		log.Printf("draw from deck: %v", err)
 		return
@@ -199,15 +194,7 @@ func DeckShuffle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec(`
-		UPDATE cards
-		SET updated_at = strftime(
-			'%Y-%m-%d %H:%M:%f',
-			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
-		)
-		WHERE zone = ?
-	`, ZoneDeck)
-	if err != nil {
+	if err := shuffleZone(ZoneDeck); err != nil {
 		http.Error(w, "Failed to shuffle deck", http.StatusInternalServerError)
 		log.Printf("shuffle deck: %v", err)
 		return
@@ -222,15 +209,7 @@ func DiscardShuffle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec(`
-		UPDATE cards
-		SET updated_at = strftime(
-			'%Y-%m-%d %H:%M:%f',
-			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
-		)
-		WHERE zone = ?
-	`, ZoneDiscard)
-	if err != nil {
+	if err := shuffleZone(ZoneDiscard); err != nil {
 		http.Error(w, "Failed to shuffle discard pile", http.StatusInternalServerError)
 		log.Printf("shuffle discard pile: %v", err)
 		return
@@ -245,15 +224,7 @@ func FreezeShuffle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec(`
-		UPDATE cards
-		SET updated_at = strftime(
-			'%Y-%m-%d %H:%M:%f',
-			julianday('now') + ((abs(random()) % 86400000) / 86400000.0)
-		)
-		WHERE zone = ?
-	`, ZoneFrozen)
-	if err != nil {
+	if err := shuffleZone(ZoneFrozen); err != nil {
 		http.Error(w, "Failed to shuffle ice pile", http.StatusInternalServerError)
 		log.Printf("shuffle ice pile: %v", err)
 		return
@@ -276,7 +247,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		WHERE zone = ?
-		ORDER BY updated_at DESC, id DESC
+		ORDER BY pile_index DESC, id DESC
 	`, ZoneDiscard)
 	if err != nil {
 		http.Error(w, "Failed to load discard pile", http.StatusInternalServerError)
@@ -335,7 +306,7 @@ func ViewFreezePile(w http.ResponseWriter, r *http.Request) {
 		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		WHERE zone = ?
-		ORDER BY updated_at DESC, id DESC
+		ORDER BY pile_index DESC, id DESC
 	`, ZoneFrozen)
 	if err != nil {
 		http.Error(w, "Failed to load ice pile", http.StatusInternalServerError)
@@ -394,7 +365,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
 		WHERE zone = ?
-		ORDER BY updated_at DESC, id DESC
+		ORDER BY pile_index DESC, id DESC
 	`, ZoneDeck)
 	if err != nil {
 		http.Error(w, "Failed to load deck", http.StatusInternalServerError)
@@ -497,7 +468,7 @@ func buildKindStatsRows(boardData BoardData) []KindStats {
 	accumulateZoneKindStats(statsByKind, boardData.Frozen.Cards, ZoneFrozen)
 	finalizeKindStats(statsByKind)
 
-	knownOrder := []string{"game", "book", "series", "movie", "other"}
+	knownOrder := []string{"game", "book", "series", "movie", "misc"}
 	rows := make([]KindStats, 0, len(statsByKind))
 	usedKinds := map[string]bool{}
 
@@ -529,6 +500,9 @@ func buildKindStatsRows(boardData BoardData) []KindStats {
 func accumulateZoneKindStats(statsByKind map[string]*KindStats, cards []Card, zone Zone) {
 	for _, card := range cards {
 		kind := normalizeKind(card.Kind)
+		if kind == "" {
+			continue
+		}
 		row, exists := statsByKind[kind]
 		if !exists {
 			row = &KindStats{
@@ -592,8 +566,10 @@ func displayLabelForKind(kind string) string {
 		return "Book"
 	case "series":
 		return "Series"
+	case "misc":
+		return "Misc"
 	default:
-		return "Other"
+		return kind
 	}
 }
 
@@ -647,12 +623,7 @@ func MoveCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	_, err = db.Exec(`
-		UPDATE cards
-		SET zone = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ?
-	`, nextZone, id)
-	if err != nil {
+	if err := moveCardToZone(id, nextZone); err != nil {
 		http.Error(w, "Failed to move card", http.StatusInternalServerError)
 		log.Printf("move card: %v", err)
 		return
@@ -691,7 +662,7 @@ func loadBoardData() (BoardData, error) {
 	rows, err := db.Query(`
 		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone
 		FROM cards
-		ORDER BY updated_at DESC, id DESC
+		ORDER BY pile_index DESC, id DESC
 	`)
 	if err != nil {
 		return BoardData{}, err
@@ -778,9 +749,44 @@ func insertCardToZone(title, kind, icon, imageURL string, zone Zone) error {
 	}
 
 	_, err := db.Exec(`
-		INSERT INTO cards(title, kind, icon, image_url, zone)
-		VALUES (?, ?, ?, ?, ?)
-	`, title, kind, icon, imageURL, zone)
+		INSERT INTO cards(title, kind, icon, image_url, zone, pile_index)
+		SELECT ?, ?, ?, ?, ?, COALESCE(MAX(pile_index), 0) + 1
+		FROM cards
+		WHERE zone = ?
+	`, title, kind, icon, imageURL, zone, zone)
+	return err
+}
+
+func moveCardToZone(id int, zone Zone) error {
+	_, err := db.Exec(`
+		UPDATE cards
+		SET
+			zone = ?,
+			pile_index = (
+				SELECT COALESCE(MAX(pile_index), 0) + 1
+				FROM cards
+				WHERE zone = ?
+			)
+		WHERE id = ?
+	`, zone, zone, id)
+	return err
+}
+
+func shuffleZone(zone Zone) error {
+	_, err := db.Exec(`
+		WITH shuffled AS (
+			SELECT id, ROW_NUMBER() OVER (ORDER BY random()) AS new_index
+			FROM cards
+			WHERE zone = ?
+		)
+		UPDATE cards
+		SET pile_index = (
+			SELECT new_index
+			FROM shuffled
+			WHERE shuffled.id = cards.id
+		)
+		WHERE zone = ?
+	`, zone, zone)
 	return err
 }
 
@@ -837,8 +843,10 @@ func normalizeKind(kind string) string {
 		return "book"
 	case "series":
 		return "series"
+	case "misc", "other":
+		return "misc"
 	default:
-		return "other"
+		return ""
 	}
 }
 
@@ -852,8 +860,10 @@ func defaultIconForKind(kind string) string {
 		return "📚"
 	case "series":
 		return "📺"
+	case "misc":
+		return "🧩"
 	default:
-		return "🎴"
+		return ""
 	}
 }
 
@@ -883,6 +893,10 @@ func looksLikeImageURL(value string) bool {
 func normalizeCardMedia(card *Card) {
 	if card == nil {
 		return
+	}
+
+	if normalizedKind := normalizeKind(card.Kind); normalizedKind != "" {
+		card.Kind = normalizedKind
 	}
 
 	if card.ImageURL == "" && looksLikeImageURL(card.Icon) {

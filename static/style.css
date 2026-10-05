@@ -75,12 +75,11 @@ button.ghost:hover {
     display: grid;
     gap: 10px;
     padding: 10px;
-    grid-template-columns: repeat(5, 210px);
+    grid-template-columns: 210px repeat(5, 210px) 210px;
     justify-content: center;
     grid-template-areas:
-        "field field field field field"
-        "hand hand hand hand hand"
-        "side side . ice ice";
+        "side-left field field field field field side-right"
+        ". hand hand hand hand hand .";
 }
 
 .zone {
@@ -95,12 +94,15 @@ button.ghost:hover {
     justify-self: center;
 }
 
-.zone-ice {
-    grid-area: ice;
+.zone-side-ice {
+    grid-area: side-right;
+    grid-row: 1 / span 2;
     width: 100%;
     justify-self: stretch;
+    align-self: center;
     display: flex;
     justify-content: center;
+    padding-left: 24px;
 }
 
 .zone-field {
@@ -115,15 +117,17 @@ button.ghost:hover {
     justify-self: center;
 }
 
-.zone-side-piles {
-    grid-area: side;
+.zone-side-discard {
+    grid-area: side-left;
+    grid-row: 1 / span 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 24px;
     width: 100%;
     justify-self: stretch;
+    align-self: center;
     min-height: 0;
+    padding-right: 24px;
 }
 
 .pile-segment {
@@ -552,6 +556,33 @@ button.ghost:hover {
     height: 320px;
 }
 
+.deck-pile-field::after {
+    content: attr(data-count);
+    position: absolute;
+    left: 50%;
+    top: 74%;
+    transform: translate(-50%, -50%);
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(18, 28, 24, 0.84);
+    border: 1px solid color-mix(in srgb, var(--deck) 80%, #d2f7e4);
+    color: #eafff5;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    z-index: 7;
+    pointer-events: none;
+}
+
+.deck-pile-field:not(.deck-pile-empty)::after {
+    left: calc(50% + 16px);
+}
+
 .deck-pile-empty {
     cursor: default;
     opacity: 0.5;
@@ -674,17 +705,17 @@ button.ghost:hover {
 
 .discard-pile {
     position: relative;
-    min-height: 320px;
-    width: 320px;
-    margin-bottom: 10px;
+    width: 210px;
+    height: 416px;
+    min-height: 416px;
     cursor: pointer;
 }
 
 .ice-pile {
     position: relative;
-    min-height: 320px;
-    width: 320px;
-    margin-bottom: 10px;
+    width: 210px;
+    height: 416px;
+    min-height: 416px;
     cursor: pointer;
 }
 
@@ -718,10 +749,10 @@ button.ghost:hover {
     border-radius: var(--card-radius);
 }
 
-.pile-card:nth-child(1) { transform: translate(96px, 0px); z-index: 5; }
-.pile-card:nth-child(2) { transform: translate(72px, 0px); z-index: 4; }
-.pile-card:nth-child(3) { transform: translate(48px, 0px); z-index: 3; }
-.pile-card:nth-child(4) { transform: translate(24px, 0px); z-index: 2; }
+.pile-card:nth-child(1) { transform: translate(0px, 160px); z-index: 5; }
+.pile-card:nth-child(2) { transform: translate(0px, 120px); z-index: 4; }
+.pile-card:nth-child(3) { transform: translate(0px, 80px); z-index: 3; }
+.pile-card:nth-child(4) { transform: translate(0px, 40px); z-index: 2; }
 .pile-card:nth-child(5) { transform: translate(0px, 0px); z-index: 1; }
 
 .pile-card-icon {
@@ -748,7 +779,7 @@ button.ghost:hover {
 }
 
 .pile-card-overflow {
-    transform: translate(-24px, 0px);
+    transform: translate(0px, -20px);
     z-index: 0;
     border-color: #3a415b;
     background: linear-gradient(
@@ -764,25 +795,6 @@ button.ghost:hover {
     pointer-events: none;
 }
 
-.pile-card-overflow .pile-card-icon {
-    position: relative;
-    height: 100%;
-    border-color: #434c66;
-    background:
-        radial-gradient(circle at 30% 28%, rgba(88, 98, 126, 0.4), rgba(14, 18, 29, 0.8) 55%),
-        linear-gradient(135deg, #1a2030 0%, #101522 100%);
-}
-
-.pile-card-overflow .pile-card-icon::before {
-    content: "🃏";
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: 56px;
-    color: rgba(208, 220, 255, 0.42);
-    text-shadow: 0 0 8px rgba(8, 10, 16, 0.7);
-}
 
 .pile-card-head {
     display: flex;
@@ -1178,16 +1190,23 @@ button.ghost:hover {
     .board-layout {
         grid-template-columns: 1fr;
         grid-template-areas:
+            "side-left"
             "field"
             "hand"
-            "side"
-            "ice";
+            "side-right";
     }
 
-    .zone-side-piles,
+    .zone-side-discard,
     .zone-field,
-    .zone-ice,
+    .zone-side-ice,
     .zone-hand {
         display: block;
+    }
+
+    .zone-side-discard,
+    .zone-side-ice {
+        grid-row: auto;
+        padding-left: 0;
+        padding-right: 0;
     }
 }
