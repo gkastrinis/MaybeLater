@@ -13,8 +13,8 @@
             <span><i class="stats-dot stats-dot-field"></i>Field</span>
             <span><i class="stats-dot stats-dot-hand"></i>Hand</span>
             <span><i class="stats-dot stats-dot-deck"></i>Deck</span>
-            <span><i class="stats-dot stats-dot-discard"></i>Done</span>
             <span><i class="stats-dot stats-dot-ice"></i>Ice</span>
+            <span><i class="stats-dot stats-dot-discard"></i>Done</span>
         </div>
 
         <div class="stats-grid">
@@ -30,8 +30,8 @@
                     <span class="stats-segment stats-segment-field" style="width: {{printf "%.4f" .FieldPercent}}%;" title="Field · {{.FieldCount}}"></span>
                     <span class="stats-segment stats-segment-hand" style="width: {{printf "%.4f" .HandPercent}}%;" title="Hand · {{.HandCount}}"></span>
                     <span class="stats-segment stats-segment-deck" style="width: {{printf "%.4f" .DeckPercent}}%;" title="Deck · {{.DeckCount}}"></span>
-                    <span class="stats-segment stats-segment-discard" style="width: {{printf "%.4f" .DiscardPct}}%;" title="Done · {{.DiscardCount}}"></span>
                     <span class="stats-segment stats-segment-ice" style="width: {{printf "%.4f" .IcePercent}}%;" title="Ice · {{.IceCount}}"></span>
+                    <span class="stats-segment stats-segment-discard" style="width: {{printf "%.4f" .DiscardPct}}%;" title="Done · {{.DiscardCount}}"></span>
                 </div>
             </article>
             {{else}}
@@ -61,9 +61,37 @@
                     {{if .Link}}</a>{{end}}
                 </div>
                 <div class="card-actions stats-card-actions">
-                    <form hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
-                        <input type="hidden" name="edit_link_id" value="{{.ID}}">
-                        <button class="ghost" type="submit" title="Edit link">🔗</button>
+                    <form
+                        hx-post="/card/art"
+                        hx-target="#board"
+                        hx-swap="innerHTML"
+                        hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <input type="hidden" name="art_url" value="">
+                        <button
+                            class="ghost js-prompt-edit-trigger"
+                            type="button"
+                            title="Edit art URL"
+                            data-title="{{.Title}}"
+                            data-current-value="{{.ImageURL}}"
+                            data-field="art_url"
+                            data-prompt-label="Art URL">🖼️</button>
+                    </form>
+                    <form
+                        hx-post="/card/link"
+                        hx-target="#board"
+                        hx-swap="innerHTML"
+                        hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <input type="hidden" name="link" value="">
+                        <button
+                            class="ghost js-prompt-edit-trigger"
+                            type="button"
+                            title="Edit link"
+                            data-title="{{.Title}}"
+                            data-current-value="{{.Link}}"
+                            data-field="link"
+                            data-prompt-label="URL">🔗</button>
                     </form>
                     <form
                         hx-post="/card/delete"
@@ -75,21 +103,6 @@
                         <button type="submit" title="Delete">❌</button>
                     </form>
                 </div>
-                {{if eq $.EditingLinkCardID .ID}}
-                <form
-                    class="stats-link-editor"
-                    hx-post="/card/link"
-                    hx-target="#board"
-                    hx-swap="innerHTML"
-                    hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
-                    <input type="hidden" name="id" value="{{.ID}}">
-                    <input type="url" name="link" placeholder="https://example.com" value="{{.Link}}">
-                    <button type="submit">Save</button>
-                </form>
-                <form class="stats-link-editor-cancel" hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
-                    <button class="ghost" type="submit">Cancel</button>
-                </form>
-                {{end}}
             </article>
             {{end}}
             {{end}}

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Maybe Later</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🧸%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="/static/style.css?v=19">
+    <link rel="stylesheet" href="/static/style.css?v=20">
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
@@ -109,6 +109,29 @@ function closeOpenModal() {
     modalRoot.innerHTML = "";
 }
 
+function handleStatsPromptEditTriggerClick(event) {
+    const trigger = event.target.closest(".js-prompt-edit-trigger");
+    if (!trigger) return;
+
+    const form = trigger.closest("form");
+    if (!form) return;
+
+    const title = (trigger.dataset.title || "card").trim();
+    const promptLabel = (trigger.dataset.promptLabel || "value").trim();
+    const currentValue = trigger.dataset.currentValue || "";
+    const nextValue = window.prompt("Enter " + promptLabel + " for '" + title + "' (leave empty to clear)", currentValue);
+    if (nextValue === null) return;
+
+    const field = (trigger.dataset.field || "").trim();
+    if (!field) return;
+
+    const targetInput = form.querySelector("input[name='" + field + "']");
+    if (!targetInput) return;
+
+    targetInput.value = nextValue.trim();
+    form.requestSubmit();
+}
+
 document.addEventListener("mouseover", function (event) {
     const titleNode = event.target.closest(".card-title[data-full-title], .pile-card-title[data-full-title]");
     if (titleNode) {
@@ -120,6 +143,8 @@ document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     closeOpenModal();
 });
+
+document.addEventListener("click", handleStatsPromptEditTriggerClick);
 
 window.addEventListener("resize", function () {
     syncAllTruncatedTitleTooltips(document);

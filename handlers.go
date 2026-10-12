@@ -447,10 +447,9 @@ type InspectorZoneCards struct {
 }
 
 type StatsInspectorData struct {
-	Rows              []KindStats
-	Zones             []InspectorZoneCards
-	EditingLinkCardID int
-	HasAnyCards       bool
+	Rows        []KindStats
+	Zones       []InspectorZoneCards
+	HasAnyCards bool
 }
 
 func ViewStats(w http.ResponseWriter, r *http.Request) {
@@ -471,13 +470,11 @@ func ViewStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows := buildKindStatsRows(boardData)
-	editingLinkCardID := parsePositiveInt(r.URL.Query().Get("edit_link_id"))
 	zoneCards := buildInspectorZoneCards(boardData)
 	data := StatsInspectorData{
-		Rows:              rows,
-		Zones:             zoneCards,
-		EditingLinkCardID: editingLinkCardID,
-		HasAnyCards:       totalCardCount(zoneCards) > 0,
+		Rows:        rows,
+		Zones:       zoneCards,
+		HasAnyCards: totalCardCount(zoneCards) > 0,
 	}
 
 	if err := statsInspectorTemplate.Execute(w, data); err != nil {
@@ -490,8 +487,8 @@ func buildInspectorZoneCards(boardData BoardData) []InspectorZoneCards {
 		{Key: "field", Label: "Field", Cards: boardData.Field.Cards},
 		{Key: "hand", Label: "Hand", Cards: boardData.Hand.Cards},
 		{Key: "deck", Label: "Deck", Cards: boardData.Deck.Cards},
-		{Key: "discard", Label: "Done", Cards: boardData.Discard.Cards},
 		{Key: "frozen", Label: "Ice", Cards: boardData.Frozen.Cards},
+		{Key: "discard", Label: "Done", Cards: boardData.Discard.Cards},
 	}
 }
 
@@ -732,6 +729,9 @@ func UpdateCardLink(w http.ResponseWriter, r *http.Request) {
 	}
 
 	linkURL := strings.TrimSpace(r.FormValue("link"))
+	if linkURL == "" {
+		linkURL = strings.TrimSpace(r.Header.Get("HX-Prompt"))
+	}
 	if linkURL != "" && !looksLikeExternalURL(linkURL) {
 		http.Error(w, "Link must be a valid HTTP/HTTPS URL", http.StatusBadRequest)
 		return
@@ -745,6 +745,41 @@ func UpdateCardLink(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Failed to update card link", http.StatusInternalServerError)
 		log.Printf("update card link: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
+func UpdateCardArt(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	id := parsePositiveInt(r.FormValue("id"))
+	if id <= 0 {
+		http.Error(w, "Invalid card id", http.StatusBadRequest)
+		return
+	}
+
+	artURL := strings.TrimSpace(r.FormValue("art_url"))
+	if artURL == "" {
+		artURL = strings.TrimSpace(r.Header.Get("HX-Prompt"))
+	}
+	if artURL != "" && !looksLikeImageURL(artURL) {
+		http.Error(w, "Art URL must be a valid HTTP/HTTPS image URL", http.StatusBadRequest)
+		return
+	}
+
+	_, err := db.Exec(`
+		UPDATE cards
+		SET image_url = ?
+		WHERE id = ?
+	`, artURL, id)
+	if err != nil {
+		http.Error(w, "Failed to update art URL", http.StatusInternalServerError)
+		log.Printf("update card art url: %v", err)
 		return
 	}
 
