@@ -31,6 +31,7 @@ func InitDB() error {
 			kind TEXT NOT NULL,
 			icon TEXT NOT NULL,
 			image_url TEXT,
+			link_url TEXT NOT NULL DEFAULT '',
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
 			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
@@ -70,6 +71,10 @@ func ensureCardsSchema() error {
 	if err != nil {
 		return err
 	}
+	hasLinkURL, err := tableHasColumn("cards", "link_url")
+	if err != nil {
+		return err
+	}
 	hasUpdatedAt, err := tableHasColumn("cards", "updated_at")
 	if err != nil {
 		return err
@@ -82,6 +87,7 @@ func ensureCardsSchema() error {
 	requiresMigration := strings.Contains(createSQL, "'continuous'") ||
 		!strings.Contains(createSQL, "'frozen'") ||
 		!hasImageURL ||
+		!hasLinkURL ||
 		!hasPileIndex ||
 		!hasIsThawed ||
 		hasUpdatedAt ||
@@ -108,6 +114,7 @@ func ensureCardsSchema() error {
 			kind TEXT NOT NULL,
 			icon TEXT NOT NULL,
 			image_url TEXT,
+			link_url TEXT NOT NULL DEFAULT '',
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
 			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
@@ -132,6 +139,7 @@ func ensureCardsSchema() error {
 				kind,
 				icon,
 				COALESCE(image_url, '') AS image_url,
+				` + linkExprForMigration(hasLinkURL) + ` AS link_url,
 				CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END AS normalized_zone,
 				` + thawedExprForMigration(hasIsThawed) + ` AS normalized_thawed,
 				ROW_NUMBER() OVER (
@@ -141,8 +149,8 @@ func ensureCardsSchema() error {
 			FROM cards
 			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'continuous')
 		)
-		INSERT INTO cards_new(id, title, kind, icon, image_url, zone, pile_index, is_thawed)
-		SELECT id, title, kind, icon, image_url, normalized_zone, normalized_index, normalized_thawed
+		INSERT INTO cards_new(id, title, kind, icon, image_url, link_url, zone, pile_index, is_thawed)
+		SELECT id, title, kind, icon, image_url, link_url, normalized_zone, normalized_index, normalized_thawed
 		FROM ordered_cards
 	`
 
@@ -170,6 +178,13 @@ func thawedExprForMigration(hasIsThawed bool) string {
 		return "COALESCE(is_thawed, 0)"
 	}
 	return "0"
+}
+
+func linkExprForMigration(hasLinkURL bool) string {
+	if hasLinkURL {
+		return "COALESCE(link_url, '')"
+	}
+	return "''"
 }
 
 func tableHasColumn(table, column string) (bool, error) {

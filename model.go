@@ -16,6 +16,7 @@ type Card struct {
 	Kind     string
 	Icon     string
 	ImageURL string
+	Link     string
 	Zone     Zone
 	IsThawed bool
 }

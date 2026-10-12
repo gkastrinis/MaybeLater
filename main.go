@@ -31,6 +31,7 @@ func main() {
 	http.HandleFunc("/stats/view", ViewStats)
 	http.HandleFunc("/card/move", MoveCard)
 	http.HandleFunc("/card/delete", DeleteCard)
+	http.HandleFunc("/card/link", UpdateCardLink)
 
 	http.Handle(
 		"/static/",

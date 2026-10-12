@@ -28,11 +28,13 @@
                 </div>
             </div>
             <div class="card-icon">
-                {{if .ImageURL}}
-                <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
-                {{else}}
-                {{.Icon}}
-                {{end}}
+                {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}
+                    {{if .ImageURL}}
+                    <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
+                    {{else}}
+                    {{.Icon}}
+                    {{end}}
+                {{if .Link}}</a>{{end}}
             </div>
             <div class="card-actions">
                 <form
@@ -52,14 +54,6 @@
                     <input type="hidden" name="id" value="{{.ID}}">
                     <input type="hidden" name="action" value="redeck">
                     <button class="ghost" type="submit" title="Return to deck">🃏</button>
-                </form>
-                <form
-                    hx-post="/card/delete" hx-confirm="Delete '{{.Title}}'?"
-                    hx-target="#board"
-                    hx-swap="innerHTML"
-                    hx-on::after-request="htmx.ajax('GET', '/discard/view', {target:'#modal-root', swap:'innerHTML'})">
-                    <input type="hidden" name="id" value="{{.ID}}">
-                    <button type="submit" title="Delete">❌</button>
                 </form>
             </div>
         </article>

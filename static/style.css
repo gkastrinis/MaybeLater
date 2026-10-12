@@ -249,6 +249,22 @@ button.ghost:hover {
     object-fit: cover;
 }
 
+.card-art-link {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.card-art-link img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .card-title {
     font-size: 14px;
     font-weight: 700;
@@ -953,6 +969,11 @@ button.ghost:hover {
 
 .new-card-image-field-wrap {
     padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
 }
 
 .new-card-image-input {
@@ -964,6 +985,18 @@ button.ghost:hover {
 }
 
 .new-card-image-input::placeholder {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.new-card-link-input {
+    width: 100%;
+    border: 1px solid #f4f4f7;
+    background: rgba(20, 22, 32, 0.28);
+    color: #ffffff;
+    font-size: 14px;
+}
+
+.new-card-link-input::placeholder {
     color: rgba(255, 255, 255, 0.8);
 }
 
@@ -990,6 +1023,11 @@ button.ghost:hover {
 
 .stats-inspector {
     width: min(620px, 94vw);
+}
+
+.stats-inspector-expanded {
+    width: min(1240px, 96vw);
+    height: min(880px, 90vh);
 }
 
 .stats-legend {
@@ -1042,6 +1080,7 @@ button.ghost:hover {
 .stats-grid {
     display: grid;
     gap: 10px;
+    margin-bottom: 16px;
 }
 
 .stats-row {
@@ -1094,6 +1133,166 @@ button.ghost:hover {
     font-size: 11px;
     color: var(--muted);
     letter-spacing: 0.01em;
+}
+
+.stats-all-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.stats-modal-card {
+    min-height: 320px;
+    height: auto;
+}
+
+.stats-zone-card-field,
+.stats-zone-card-field .card-icon {
+    border-color: var(--field);
+}
+
+.stats-zone-card-field {
+    background: linear-gradient(
+        135deg,
+        #ff4d4d 0%,
+        #ff9f40 18%,
+        #ffe066 34%,
+        #63e6be 50%,
+        #74c0fc 66%,
+        #b197fc 82%,
+        #ff6bcb 100%
+    );
+}
+
+.stats-zone-card-hand,
+.stats-zone-card-hand .card-icon {
+    border-color: var(--hand);
+}
+
+.stats-zone-card-hand {
+    background: linear-gradient(
+        145deg,
+        #3b2352 0%,
+        #5c2e7d 20%,
+        #7a3ea6 38%,
+        #9a4fc7 52%,
+        #7443b0 66%,
+        #523388 82%,
+        #38245f 100%
+    );
+}
+
+.stats-zone-card-deck,
+.stats-zone-card-deck .card-icon {
+    border-color: var(--deck);
+}
+
+.stats-zone-card-deck {
+    background: linear-gradient(
+        145deg,
+        #143a2b 0%,
+        #1f5a41 22%,
+        #2d7a57 40%,
+        #3d9a6e 54%,
+        #2f7f5a 68%,
+        #225f45 84%,
+        #174536 100%
+    );
+}
+
+.stats-zone-card-discard,
+.stats-zone-card-discard .card-icon {
+    border-color: var(--discard);
+}
+
+.stats-zone-card-discard {
+    background: linear-gradient(
+        145deg,
+        #4a2f17 0%,
+        #6a451f 22%,
+        #8a5a22 40%,
+        #b5742d 54%,
+        #925f24 68%,
+        #6d491f 84%,
+        #4f3518 100%
+    );
+}
+
+.stats-zone-card-frozen,
+.stats-zone-card-frozen .card-icon {
+    border-color: var(--ice);
+}
+
+.stats-zone-card-frozen {
+    background: linear-gradient(
+        145deg,
+        #1b3e56 0%,
+        #2b5d7b 20%,
+        #377ea3 38%,
+        #3f99c0 52%,
+        #2f7fa6 66%,
+        #255f82 82%,
+        #1a4665 100%
+    );
+}
+
+.stats-zone-card-frozen.freeze-card-thawed {
+    border-color: #c1cfde;
+    background: linear-gradient(
+        145deg,
+        #c8d2de 0%,
+        #c1ccd9 22%,
+        #b7c3d2 40%,
+        #afbdce 54%,
+        #aebdce 68%,
+        #acbccd 84%,
+        #a8b7c9 100%
+    );
+}
+
+.stats-zone-card-frozen.freeze-card-thawed .card-icon {
+    border-color: #b6c5d8;
+    background: #d8e2ee;
+}
+
+.stats-zone-card-frozen.freeze-card-thawed .card-title,
+.stats-zone-card-frozen.freeze-card-thawed .card-kind-icon,
+.stats-zone-card-frozen.freeze-card-thawed .card-actions button {
+    color: #1f3350;
+}
+
+.stats-card-actions {
+    bottom: 56px;
+}
+
+.stats-link-editor {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    z-index: 3;
+}
+
+.stats-link-editor input {
+    min-width: 0;
+    width: 100%;
+    border-radius: 6px;
+}
+
+.stats-link-editor button,
+.stats-link-editor-cancel button {
+    border-radius: 6px;
+}
+
+.stats-link-editor-cancel {
+    position: absolute;
+    right: 10px;
+    bottom: 48px;
+    margin: 0;
+    z-index: 3;
 }
 
 .deck-inspector-header .ghost,

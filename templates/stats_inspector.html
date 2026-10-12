@@ -4,9 +4,9 @@
         hx-target="#modal-root"
         hx-swap="innerHTML"></div>
 
-    <div class="modal-shell modal-shell-small stats-inspector">
+    <div class="modal-shell stats-inspector stats-inspector-expanded">
         <div class="stats-inspector-header">
-            <h3>Card Stats</h3>
+            <h3>Card Controls</h3>
         </div>
 
         <div class="stats-legend">
@@ -38,5 +38,62 @@
             <p class="empty">No cards on the board yet.</p>
             {{end}}
         </div>
+
+        {{if .HasAnyCards}}
+        <div class="stats-all-cards-grid">
+            {{range .Zones}}
+            {{$zoneKey := .Key}}
+            {{range .Cards}}
+            <article class="card stats-modal-card stats-zone-card-{{$zoneKey}}{{if and (eq $zoneKey "frozen") .IsThawed}} freeze-card-thawed{{end}}">
+                <div class="card-head">
+                    <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
+                    <div class="card-kind-icon" title="{{.Kind}}">
+                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
+                    </div>
+                </div>
+                <div class="card-icon">
+                    {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}
+                        {{if .ImageURL}}
+                        <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
+                        {{else}}
+                        {{.Icon}}
+                        {{end}}
+                    {{if .Link}}</a>{{end}}
+                </div>
+                <div class="card-actions stats-card-actions">
+                    <form hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
+                        <input type="hidden" name="edit_link_id" value="{{.ID}}">
+                        <button class="ghost" type="submit" title="Edit link">🔗</button>
+                    </form>
+                    <form
+                        hx-post="/card/delete"
+                        hx-confirm="Delete '{{.Title}}'?"
+                        hx-target="#board"
+                        hx-swap="innerHTML"
+                        hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <button type="submit" title="Delete">❌</button>
+                    </form>
+                </div>
+                {{if eq $.EditingLinkCardID .ID}}
+                <form
+                    class="stats-link-editor"
+                    hx-post="/card/link"
+                    hx-target="#board"
+                    hx-swap="innerHTML"
+                    hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="url" name="link" placeholder="https://example.com" value="{{.Link}}">
+                    <button type="submit">Save</button>
+                </form>
+                <form class="stats-link-editor-cancel" hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
+                    <button class="ghost" type="submit">Cancel</button>
+                </form>
+                {{end}}
+            </article>
+            {{end}}
+            {{end}}
+        </div>
+        {{end}}
     </div>
 </section>

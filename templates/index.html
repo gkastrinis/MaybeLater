@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Maybe Later</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🧸%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="/static/style.css?v=18">
+    <link rel="stylesheet" href="/static/style.css?v=19">
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
@@ -21,6 +21,7 @@
 <script>
 const imageCachePrefix = "cardlog-image-cache:v1:";
 const maxCachedImageChars = 450000;
+let statsModalScrollTop = 0;
 
 function imageCacheKey(url) {
     return imageCachePrefix + encodeURIComponent(url);
@@ -128,6 +129,26 @@ document.body.addEventListener("htmx:afterSwap", function (event) {
     const target = event.detail?.target || document;
     syncAllTruncatedTitleTooltips(target);
     syncCachedImages(target);
+
+    const restoredStatsModal = document.querySelector(".modal-shell.stats-inspector-expanded");
+    if (restoredStatsModal) {
+        requestAnimationFrame(function () {
+            restoredStatsModal.scrollTop = statsModalScrollTop;
+        });
+        return;
+    }
+
+    statsModalScrollTop = 0;
+});
+
+document.body.addEventListener("htmx:beforeRequest", function (event) {
+    const requestPath = event.detail?.requestConfig?.path || "";
+    if (!requestPath.startsWith("/stats/view")) return;
+
+    const currentStatsModal = document.querySelector(".modal-shell.stats-inspector-expanded");
+    if (!currentStatsModal) return;
+
+    statsModalScrollTop = currentStatsModal.scrollTop;
 });
 
 document.addEventListener("DOMContentLoaded", function () {

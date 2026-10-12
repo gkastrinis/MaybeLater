@@ -95,8 +95,10 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 	title := strings.TrimSpace(r.FormValue("title"))
 	kind := normalizeKind(r.FormValue("kind"))
 	iconInput := strings.TrimSpace(r.FormValue("icon"))
+	linkInput := strings.TrimSpace(r.FormValue("link"))
 	icon := iconInput
 	imageURL := ""
+	linkURL := ""
 	targetZone := ZoneDeck
 	targetZoneValue := strings.ToLower(strings.TrimSpace(r.FormValue("target_zone")))
 
@@ -131,11 +133,19 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 		icon = ""
 	}
 
+	if linkInput != "" {
+		if !looksLikeExternalURL(linkInput) {
+			http.Error(w, "Link must be a valid HTTP/HTTPS URL", http.StatusBadRequest)
+			return
+		}
+		linkURL = linkInput
+	}
+
 	if icon == "" {
 		icon = defaultIconForKind(kind)
 	}
 
-	err := insertCardToZone(title, kind, icon, imageURL, targetZone)
+	err := insertCardToZone(title, kind, icon, imageURL, linkURL, targetZone)
 	if err != nil {
 		http.Error(w, "Failed to add card", http.StatusInternalServerError)
 		log.Printf("insert card: %v", err)
@@ -244,7 +254,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -303,7 +313,7 @@ func ViewFreezePile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY is_thawed DESC, pile_index DESC, id DESC
@@ -362,7 +372,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -430,6 +440,19 @@ type KindStats struct {
 	IcePercent   float64
 }
 
+type InspectorZoneCards struct {
+	Key   string
+	Label string
+	Cards []Card
+}
+
+type StatsInspectorData struct {
+	Rows              []KindStats
+	Zones             []InspectorZoneCards
+	EditingLinkCardID int
+	HasAnyCards       bool
+}
+
 func ViewStats(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -448,15 +471,36 @@ func ViewStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows := buildKindStatsRows(boardData)
-	data := struct {
-		Rows []KindStats
-	}{
-		Rows: rows,
+	editingLinkCardID := parsePositiveInt(r.URL.Query().Get("edit_link_id"))
+	zoneCards := buildInspectorZoneCards(boardData)
+	data := StatsInspectorData{
+		Rows:              rows,
+		Zones:             zoneCards,
+		EditingLinkCardID: editingLinkCardID,
+		HasAnyCards:       totalCardCount(zoneCards) > 0,
 	}
 
 	if err := statsInspectorTemplate.Execute(w, data); err != nil {
 		log.Printf("render stats inspector: %v", err)
 	}
+}
+
+func buildInspectorZoneCards(boardData BoardData) []InspectorZoneCards {
+	return []InspectorZoneCards{
+		{Key: "field", Label: "Field", Cards: boardData.Field.Cards},
+		{Key: "hand", Label: "Hand", Cards: boardData.Hand.Cards},
+		{Key: "deck", Label: "Deck", Cards: boardData.Deck.Cards},
+		{Key: "discard", Label: "Done", Cards: boardData.Discard.Cards},
+		{Key: "frozen", Label: "Ice", Cards: boardData.Frozen.Cards},
+	}
+}
+
+func totalCardCount(zones []InspectorZoneCards) int {
+	total := 0
+	for _, zone := range zones {
+		total += len(zone.Cards)
+	}
+	return total
 }
 
 func buildKindStatsRows(boardData BoardData) []KindStats {
@@ -675,9 +719,41 @@ func DeleteCard(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func UpdateCardLink(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	id := parsePositiveInt(r.FormValue("id"))
+	if id <= 0 {
+		http.Error(w, "Invalid card id", http.StatusBadRequest)
+		return
+	}
+
+	linkURL := strings.TrimSpace(r.FormValue("link"))
+	if linkURL != "" && !looksLikeExternalURL(linkURL) {
+		http.Error(w, "Link must be a valid HTTP/HTTPS URL", http.StatusBadRequest)
+		return
+	}
+
+	_, err := db.Exec(`
+		UPDATE cards
+		SET link_url = ?
+		WHERE id = ?
+	`, linkURL, id)
+	if err != nil {
+		http.Error(w, "Failed to update card link", http.StatusInternalServerError)
+		log.Printf("update card link: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
 func loadBoardData() (BoardData, error) {
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), zone, COALESCE(is_thawed, 0), pile_index
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), pile_index
 		FROM cards
 		ORDER BY pile_index DESC, id DESC
 	`)
@@ -762,17 +838,17 @@ func placeholderPositions(usedSlots, limit int) []int {
 	return positions
 }
 
-func insertCardToZone(title, kind, icon, imageURL string, zone Zone) error {
+func insertCardToZone(title, kind, icon, imageURL, linkURL string, zone Zone) error {
 	if zone == "" {
 		zone = ZoneDeck
 	}
 
 	_, err := db.Exec(`
-		INSERT INTO cards(title, kind, icon, image_url, zone, pile_index)
-		SELECT ?, ?, ?, ?, ?, COALESCE(MAX(pile_index), 0) + 1
+		INSERT INTO cards(title, kind, icon, image_url, link_url, zone, pile_index)
+		SELECT ?, ?, ?, ?, ?, ?, COALESCE(MAX(pile_index), 0) + 1
 		FROM cards
 		WHERE zone = ?
-	`, title, kind, icon, imageURL, zone, zone)
+	`, title, kind, icon, imageURL, linkURL, zone, zone)
 	return err
 }
 
@@ -907,7 +983,7 @@ type rowCardScanner interface {
 
 func scanCard(scanner rowCardScanner, card *Card) error {
 	var thawedValue int
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone, &thawedValue); err != nil {
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
@@ -919,7 +995,7 @@ func scanCardWithPileIndex(scanner rowCardScanner, card *Card) error {
 		thawedValue int
 		pileIndex   int
 	)
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Zone, &thawedValue, &pileIndex); err != nil {
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &pileIndex); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
@@ -1009,6 +1085,32 @@ func looksLikeImageURL(value string) bool {
 	}
 
 	return parsed.Host != ""
+}
+
+func looksLikeExternalURL(value string) bool {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return false
+	}
+
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return false
+	}
+
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return false
+	}
+
+	return parsed.Host != ""
+}
+
+func parsePositiveInt(raw string) int {
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || value <= 0 {
+		return 0
+	}
+	return value
 }
 
 func normalizeCardMedia(card *Card) {
