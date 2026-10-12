@@ -8,6 +8,7 @@ const (
 	ZoneField   Zone = "field"
 	ZoneDiscard Zone = "discard"
 	ZoneFrozen  Zone = "frozen"
+	ZoneBlast   Zone = "blast"
 )
 
 type Card struct {
@@ -30,6 +31,7 @@ type BoardData struct {
 	Deck                ZoneData
 	Hand                ZoneData
 	Field               ZoneData
+	Blast               ZoneData
 	Discard             ZoneData
 	Frozen              ZoneData
 	HandPlaceholderPos  []int

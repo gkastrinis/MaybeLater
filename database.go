@@ -32,7 +32,7 @@ func InitDB() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			link_url TEXT NOT NULL DEFAULT '',
-			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
+			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
 			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
 		)
@@ -86,6 +86,7 @@ func ensureCardsSchema() error {
 
 	requiresMigration := strings.Contains(createSQL, "'continuous'") ||
 		!strings.Contains(createSQL, "'frozen'") ||
+		!strings.Contains(createSQL, "'blast'") ||
 		!hasImageURL ||
 		!hasLinkURL ||
 		!hasPileIndex ||
@@ -115,7 +116,7 @@ func ensureCardsSchema() error {
 			icon TEXT NOT NULL,
 			image_url TEXT,
 			link_url TEXT NOT NULL DEFAULT '',
-			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen')),
+			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
 			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
 		)
@@ -147,7 +148,7 @@ func ensureCardsSchema() error {
 					ORDER BY ` + orderExpr + `
 				) AS normalized_index
 			FROM cards
-			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'continuous')
+			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast', 'continuous')
 		)
 		INSERT INTO cards_new(id, title, kind, icon, image_url, link_url, zone, pile_index, is_thawed)
 		SELECT id, title, kind, icon, image_url, link_url, normalized_zone, normalized_index, normalized_thawed

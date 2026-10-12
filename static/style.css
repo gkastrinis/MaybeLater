@@ -79,7 +79,8 @@ button.ghost:hover {
     justify-content: center;
     grid-template-areas:
         "side-left field field field field field side-right"
-        ". hand hand hand hand hand .";
+        ". hand hand hand hand hand ."
+        ". blast blast blast blast blast .";
 }
 
 .zone {
@@ -115,6 +116,14 @@ button.ghost:hover {
     grid-area: hand;
     width: fit-content;
     justify-self: center;
+}
+
+.zone-blast {
+    grid-area: blast;
+    width: fit-content;
+    justify-self: center;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 .zone-side-discard {
@@ -192,12 +201,56 @@ button.ghost:hover {
     margin: 0;
 }
 
+.zone-blast > .card-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-content: start;
+    gap: 8px;
+    width: min(100%, 1082px);
+    margin: 0 auto;
+}
+
 .zone-field > .card-grid > .card,
 .zone-hand > .card-grid > .card,
 .zone-field > .card-grid > .field-deck-slot {
     flex: 0 0 210px;
     width: 210px;
     height: 320px;
+}
+
+.zone-blast > .card-grid > .blast-card-form {
+    flex: 0 0 210px;
+    width: 210px;
+}
+
+.blast-card-form {
+    margin: 0;
+    display: block;
+    cursor: pointer;
+}
+
+.zone-blast .blast-card {
+    width: 210px;
+    min-height: 120px;
+    height: 120px;
+    cursor: pointer;
+    border-color: #ff8a98;
+    background: linear-gradient(
+        145deg,
+        #5c1d27 0%,
+        #7f2835 28%,
+        #a73445 56%,
+        #7a2634 82%,
+        #541a25 100%
+    );
+    color: #ffe9ec;
+}
+
+.zone-blast .blast-card .card-icon {
+    border-color: #ff9ba4;
+    background: rgba(28, 8, 12, 0.38);
+    font-size: 54px;
 }
 
 .field-deck-slot {
@@ -1255,6 +1308,22 @@ button.ghost:hover {
     background: #d8e2ee;
 }
 
+.stats-zone-card-blast,
+.stats-zone-card-blast .card-icon {
+    border-color: #ff8a98;
+}
+
+.stats-zone-card-blast {
+    background: linear-gradient(
+        145deg,
+        #5c1d27 0%,
+        #7f2835 28%,
+        #a73445 56%,
+        #7a2634 82%,
+        #541a25 100%
+    );
+}
+
 .stats-zone-card-frozen.freeze-card-thawed .card-title,
 .stats-zone-card-frozen.freeze-card-thawed .card-kind-icon,
 .stats-zone-card-frozen.freeze-card-thawed .card-actions button {
@@ -1413,13 +1482,15 @@ button.ghost:hover {
             "side-left"
             "field"
             "hand"
+            "blast"
             "side-right";
     }
 
     .zone-side-discard,
     .zone-field,
     .zone-side-ice,
-    .zone-hand {
+    .zone-hand,
+    .zone-blast {
         display: block;
     }
 

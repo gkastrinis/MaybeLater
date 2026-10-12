@@ -172,7 +172,36 @@
         </div>
     </div>
 
+    <div class="zone zone-blast">
+        <div class="card-grid">
+            {{range .Blast.Cards}}
+            <form
+                class="blast-card-form"
+                hx-post="/card/delete"
+                hx-trigger="click"
+                hx-target="#board"
+                hx-swap="innerHTML">
+                <input type="hidden" name="id" value="{{.ID}}">
+                <article class="card blast-card" title="Destroy '{{.Title}}'">
+                    <div class="card-head">
+                        <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
+                    </div>
+                    <div class="card-icon">💥</div>
+                </article>
+            </form>
+            {{end}}
+        </div>
+    </div>
+
     <div class="global-actions-stack" aria-label="Global actions">
+        <form
+            hx-post="/blast/add"
+            hx-prompt="Enter title"
+            hx-target="#board"
+            hx-swap="innerHTML">
+            <button class="global-action-button" type="submit" title="Create blast card">💥</button>
+        </form>
+
         <form hx-get="/card/new" hx-target="#modal-root" hx-swap="innerHTML">
             <button class="global-action-button global-action-button-add" type="submit" title="Add new card">+</button>
         </form>

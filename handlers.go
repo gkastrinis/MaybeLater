@@ -155,6 +155,31 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func AddBlastCard(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	title := strings.TrimSpace(r.FormValue("title"))
+	if title == "" {
+		title = strings.TrimSpace(r.Header.Get("HX-Prompt"))
+	}
+	if title == "" {
+		http.Error(w, "Title is required", http.StatusBadRequest)
+		return
+	}
+
+	err := insertCardToZone(title, "misc", "💥", "", "", ZoneBlast)
+	if err != nil {
+		http.Error(w, "Failed to add blast card", http.StatusInternalServerError)
+		log.Printf("insert blast card: %v", err)
+		return
+	}
+
+	renderBoard(w)
+}
+
 func DeckDraw(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -486,6 +511,7 @@ func buildInspectorZoneCards(boardData BoardData) []InspectorZoneCards {
 	return []InspectorZoneCards{
 		{Key: "field", Label: "Field", Cards: boardData.Field.Cards},
 		{Key: "hand", Label: "Hand", Cards: boardData.Hand.Cards},
+		{Key: "blast", Label: "Blast", Cards: boardData.Blast.Cards},
 		{Key: "deck", Label: "Deck", Cards: boardData.Deck.Cards},
 		{Key: "frozen", Label: "Ice", Cards: boardData.Frozen.Cards},
 		{Key: "discard", Label: "Done", Cards: boardData.Discard.Cards},
@@ -801,6 +827,7 @@ func loadBoardData() (BoardData, error) {
 		Deck:    ZoneData{},
 		Hand:    ZoneData{},
 		Field:   ZoneData{},
+		Blast:   ZoneData{},
 		Discard: ZoneData{},
 		Frozen:  ZoneData{},
 	}
@@ -819,6 +846,8 @@ func loadBoardData() (BoardData, error) {
 			data.Hand.Cards = append(data.Hand.Cards, card)
 		case ZoneField:
 			data.Field.Cards = append(data.Field.Cards, card)
+		case ZoneBlast:
+			data.Blast.Cards = append(data.Blast.Cards, card)
 		case ZoneDiscard:
 			data.Discard.Cards = append(data.Discard.Cards, card)
 		case ZoneFrozen:
