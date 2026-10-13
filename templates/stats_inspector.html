@@ -43,6 +43,7 @@
         <div class="stats-all-cards-grid">
             {{range .Zones}}
             {{$zoneKey := .Key}}
+            {{if ne $zoneKey "blast"}}
             {{range .Cards}}
             <article class="card stats-modal-card stats-zone-card-{{$zoneKey}}{{if and (eq $zoneKey "frozen") .IsThawed}} freeze-card-thawed{{end}}">
                 <div class="card-head">
@@ -106,7 +107,33 @@
             </article>
             {{end}}
             {{end}}
+            {{end}}
         </div>
         {{end}}
+
+        <div class="stats-shortcuts">
+            <hr class="stats-shortcuts-divider">
+            <h4>Keyboard shortcuts</h4>
+            <table class="stats-shortcuts-table" aria-label="Available keyboard shortcuts">
+                <tbody>
+                    <tr>
+                        <td>New blast card</td>
+                        <td class="stats-shortcut-key">B</td>
+                    </tr>
+                    <tr>
+                        <td>New card</td>
+                        <td class="stats-shortcut-key">N</td>
+                    </tr>
+                    <tr>
+                        <td>Open card controls</td>
+                        <td class="stats-shortcut-key">C</td>
+                    </tr>
+                    <tr>
+                        <td>Close modal</td>
+                        <td class="stats-shortcut-key">Esc</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </section>

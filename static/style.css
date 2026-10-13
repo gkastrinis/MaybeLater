@@ -1194,6 +1194,41 @@ button.ghost:hover {
     gap: 10px;
 }
 
+.stats-shortcuts {
+    margin-top: 18px;
+}
+
+.stats-shortcuts-divider {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 0 0 12px;
+}
+
+.stats-shortcuts h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.stats-shortcuts-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.stats-shortcut-key {
+    width: 56px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.stats-shortcuts-table td {
+    font-size: 13px;
+    padding: 3px 0;
+}
+
 .stats-modal-card {
     min-height: 320px;
     height: auto;

@@ -195,15 +195,16 @@
 
     <div class="global-actions-stack" aria-label="Global actions">
         <form
+            class="js-create-blast-card-form"
             hx-post="/blast/add"
             hx-prompt="Enter title"
             hx-target="#board"
             hx-swap="innerHTML">
-            <button class="global-action-button" type="submit" title="Create blast card">💥</button>
+            <button class="global-action-button" type="submit" title="New blast card (B)">💥</button>
         </form>
 
-        <form hx-get="/card/new" hx-target="#modal-root" hx-swap="innerHTML">
-            <button class="global-action-button global-action-button-add" type="submit" title="Add new card">+</button>
+        <form class="js-create-new-card-form" hx-get="/card/new" hx-target="#modal-root" hx-swap="innerHTML">
+            <button class="global-action-button global-action-button-add" type="submit" title="New card (N)">+</button>
         </form>
 
         {{if or $.IsHandFull $.IsDeckEmpty}}
@@ -226,8 +227,8 @@
         </form>
         {{end}}
 
-        <form hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
-            <button class="global-action-button" type="submit" title="Card controls">⚙️</button>
+        <form class="js-open-card-controls-form" hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">
+            <button class="global-action-button" type="submit" title="Card controls (C)">⚙️</button>
         </form>
     </div>
 

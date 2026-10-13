@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Maybe Later</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🧸%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="/static/style.css?v=23">
+    <link rel="stylesheet" href="/static/style.css?v=24">
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
@@ -109,6 +109,44 @@ function closeOpenModal() {
     modalRoot.innerHTML = "";
 }
 
+function isTypingInEditableField(node) {
+    if (!(node instanceof Element)) return false;
+
+    const editableTarget = node.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
+    return Boolean(editableTarget);
+}
+
+function isModalOpen() {
+    return Boolean(document.querySelector("#modal-root .modal-overlay"));
+}
+
+function triggerBlastCardShortcut() {
+    if (isModalOpen()) return;
+
+    const blastCardForm = document.querySelector(".js-create-blast-card-form");
+    if (!(blastCardForm instanceof HTMLFormElement)) return;
+
+    blastCardForm.requestSubmit();
+}
+
+function triggerNewCardShortcut() {
+    if (isModalOpen()) return;
+
+    const newCardForm = document.querySelector(".js-create-new-card-form");
+    if (!(newCardForm instanceof HTMLFormElement)) return;
+
+    newCardForm.requestSubmit();
+}
+
+function triggerCardControlsShortcut() {
+    if (isModalOpen()) return;
+
+    const cardControlsForm = document.querySelector(".js-open-card-controls-form");
+    if (!(cardControlsForm instanceof HTMLFormElement)) return;
+
+    cardControlsForm.requestSubmit();
+}
+
 function handleStatsPromptEditTriggerClick(event) {
     const trigger = event.target.closest(".js-prompt-edit-trigger");
     if (!trigger) return;
@@ -140,8 +178,31 @@ document.addEventListener("mouseover", function (event) {
 });
 
 document.addEventListener("keydown", function (event) {
-    if (event.key !== "Escape") return;
-    closeOpenModal();
+    if (event.key === "Escape") {
+        closeOpenModal();
+        return;
+    }
+
+    if (event.defaultPrevented) return;
+    if (event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const pressedKey = event.key.toLowerCase();
+    if (pressedKey !== "b" && pressedKey !== "n" && pressedKey !== "c") return;
+    if (isTypingInEditableField(event.target)) return;
+
+    event.preventDefault();
+
+    if (pressedKey === "b") {
+        triggerBlastCardShortcut();
+        return;
+    }
+
+    if (pressedKey === "c") {
+        triggerCardControlsShortcut();
+        return;
+    }
+
+    triggerNewCardShortcut();
 });
 
 document.addEventListener("click", handleStatsPromptEditTriggerClick);
