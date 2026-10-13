@@ -39,6 +39,60 @@
             {{end}}
         </div>
 
+        <div class="stats-controls">
+            <h4>Controls</h4>
+            <table class="stats-controls-table" aria-label="Available controls">
+                <tbody>
+                    <tr class="stats-controls-actions-row">
+                        <td colspan="2">
+                            <div class="stats-controls-actions">
+                                <form
+                                    hx-post="/settings/board-action"
+                                    hx-target="#board"
+                                    hx-swap="innerHTML"
+                                    hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                                    <input type="hidden" name="action" value="draw">
+                                    <input type="hidden" name="enabled" value="{{if .DrawEnabled}}0{{else}}1{{end}}">
+                                    <button class="stats-toggle-button{{if .DrawEnabled}} is-enabled{{end}}" type="submit">
+                                        Draw card {{if .DrawEnabled}}ON{{else}}OFF{{end}}
+                                    </button>
+                                </form>
+
+                                <form
+                                    hx-post="/settings/board-action"
+                                    hx-target="#board"
+                                    hx-swap="innerHTML"
+                                    hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                                    <input type="hidden" name="action" value="shuffle">
+                                    <input type="hidden" name="enabled" value="{{if .ShuffleEnabled}}0{{else}}1{{end}}">
+                                    <button class="stats-toggle-button{{if .ShuffleEnabled}} is-enabled{{end}}" type="submit">
+                                        Shuffle deck {{if .ShuffleEnabled}}ON{{else}}OFF{{end}}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>New blast card</td>
+                        <td class="stats-shortcut-key">B</td>
+                    </tr>
+                    <tr>
+                        <td>New card</td>
+                        <td class="stats-shortcut-key">N</td>
+                    </tr>
+                    <tr>
+                        <td>Open card controls</td>
+                        <td class="stats-shortcut-key">C</td>
+                    </tr>
+                    <tr>
+                        <td>Close modal</td>
+                        <td class="stats-shortcut-key">Esc</td>
+                    </tr>
+                </tbody>
+            </table>
+            <hr class="stats-shortcuts-divider">
+        </div>
+
         {{if .HasAnyCards}}
         <div class="stats-all-cards-grid">
             {{range .Zones}}
@@ -110,30 +164,5 @@
             {{end}}
         </div>
         {{end}}
-
-        <div class="stats-shortcuts">
-            <hr class="stats-shortcuts-divider">
-            <h4>Keyboard shortcuts</h4>
-            <table class="stats-shortcuts-table" aria-label="Available keyboard shortcuts">
-                <tbody>
-                    <tr>
-                        <td>New blast card</td>
-                        <td class="stats-shortcut-key">B</td>
-                    </tr>
-                    <tr>
-                        <td>New card</td>
-                        <td class="stats-shortcut-key">N</td>
-                    </tr>
-                    <tr>
-                        <td>Open card controls</td>
-                        <td class="stats-shortcut-key">C</td>
-                    </tr>
-                    <tr>
-                        <td>Close modal</td>
-                        <td class="stats-shortcut-key">Esc</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
     </div>
 </section>

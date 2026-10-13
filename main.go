@@ -34,6 +34,7 @@ func main() {
 	http.HandleFunc("/card/link", UpdateCardLink)
 	http.HandleFunc("/card/art", UpdateCardArt)
 	http.HandleFunc("/blast/add", AddBlastCard)
+	http.HandleFunc("/settings/board-action", ToggleBoardAction)
 
 	http.Handle(
 		"/static/",

@@ -1194,8 +1194,32 @@ button.ghost:hover {
     gap: 10px;
 }
 
-.stats-shortcuts {
+.stats-controls {
     margin-top: 18px;
+}
+
+.stats-controls h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.stats-toggle-button {
+    border: 1px solid var(--line);
+    background: #2c3348;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 7px 10px;
+}
+
+.stats-toggle-button.is-enabled {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--deck) 70%, #d2f7e4);
+    background: color-mix(in srgb, #2c3348 68%, #2f7f5a);
 }
 
 .stats-shortcuts-divider {
@@ -1204,17 +1228,34 @@ button.ghost:hover {
     margin: 0 0 12px;
 }
 
-.stats-shortcuts h4 {
-    margin: 0 0 8px;
+.stats-controls-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.stats-controls-table td {
     font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    padding: 3px 0;
+}
+
+.stats-controls-table td:first-child {
     color: var(--muted);
 }
 
-.stats-shortcuts-table {
-    width: 100%;
-    border-collapse: collapse;
+.stats-controls-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.stats-controls-actions form {
+    margin: 0;
+}
+
+.stats-controls-actions-row td {
+    padding-top: 2px;
+    padding-bottom: 8px;
 }
 
 .stats-shortcut-key {
@@ -1222,11 +1263,6 @@ button.ghost:hover {
     text-align: right;
     font-size: 13px;
     font-weight: 700;
-}
-
-.stats-shortcuts-table td {
-    font-size: 13px;
-    padding: 3px 0;
 }
 
 .stats-modal-card {

@@ -207,24 +207,28 @@
             <button class="global-action-button global-action-button-add" type="submit" title="New card (N)">+</button>
         </form>
 
-        {{if or $.IsHandFull $.IsDeckEmpty}}
-        <form>
-            <button class="global-action-button" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Deck empty{{end}}" disabled>🫳</button>
-        </form>
-        {{else}}
-        <form hx-post="/deck/draw" hx-target="#board" hx-swap="innerHTML">
-            <button class="global-action-button" type="submit" title="Draw to hand">🫳</button>
-        </form>
+        {{if $.DrawEnabled}}
+            {{if or $.IsHandFull $.IsDeckEmpty}}
+            <form>
+                <button class="global-action-button" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Deck empty{{end}}" disabled>🫳</button>
+            </form>
+            {{else}}
+            <form hx-post="/deck/draw" hx-target="#board" hx-swap="innerHTML">
+                <button class="global-action-button" type="submit" title="Draw to hand">🫳</button>
+            </form>
+            {{end}}
         {{end}}
 
-        {{if $.IsDeckEmpty}}
-        <form>
-            <button class="global-action-button" type="submit" title="Deck empty" disabled>🔀</button>
-        </form>
-        {{else}}
-        <form hx-post="/deck/shuffle" hx-target="#board" hx-swap="innerHTML">
-            <button class="global-action-button" type="submit" title="Shuffle deck">🔀</button>
-        </form>
+        {{if $.ShuffleEnabled}}
+            {{if $.IsDeckEmpty}}
+            <form>
+                <button class="global-action-button" type="submit" title="Deck empty" disabled>🔀</button>
+            </form>
+            {{else}}
+            <form hx-post="/deck/shuffle" hx-target="#board" hx-swap="innerHTML">
+                <button class="global-action-button" type="submit" title="Shuffle deck">🔀</button>
+            </form>
+            {{end}}
         {{end}}
 
         <form class="js-open-card-controls-form" hx-get="/stats/view" hx-target="#modal-root" hx-swap="innerHTML">

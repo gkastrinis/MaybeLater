@@ -26,6 +26,16 @@ const (
 	fieldLimit = 3
 )
 
+const (
+	boardActionDraw    = "draw"
+	boardActionShuffle = "shuffle"
+)
+
+type ActionSettings struct {
+	DrawEnabled    bool
+	ShuffleEnabled bool
+}
+
 func Home(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -186,6 +196,16 @@ func DeckDraw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	settings, err := loadActionSettings()
+	if err != nil {
+		http.Error(w, "Failed to load action settings", http.StatusInternalServerError)
+		return
+	}
+	if !settings.DrawEnabled {
+		http.Error(w, "Draw action is disabled", http.StatusBadRequest)
+		return
+	}
+
 	handCount, err := countCardsInZone(ZoneHand)
 	if err != nil {
 		http.Error(w, "Failed to evaluate hand size", http.StatusInternalServerError)
@@ -226,6 +246,16 @@ func DeckDraw(w http.ResponseWriter, r *http.Request) {
 func DeckShuffle(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	settings, err := loadActionSettings()
+	if err != nil {
+		http.Error(w, "Failed to load action settings", http.StatusInternalServerError)
+		return
+	}
+	if !settings.ShuffleEnabled {
+		http.Error(w, "Shuffle action is disabled", http.StatusBadRequest)
 		return
 	}
 
@@ -472,9 +502,11 @@ type InspectorZoneCards struct {
 }
 
 type StatsInspectorData struct {
-	Rows        []KindStats
-	Zones       []InspectorZoneCards
-	HasAnyCards bool
+	Rows           []KindStats
+	Zones          []InspectorZoneCards
+	HasAnyCards    bool
+	DrawEnabled    bool
+	ShuffleEnabled bool
 }
 
 func ViewStats(w http.ResponseWriter, r *http.Request) {
@@ -497,14 +529,51 @@ func ViewStats(w http.ResponseWriter, r *http.Request) {
 	rows := buildKindStatsRows(boardData)
 	zoneCards := buildInspectorZoneCards(boardData)
 	data := StatsInspectorData{
-		Rows:        rows,
-		Zones:       zoneCards,
-		HasAnyCards: totalCardCount(zoneCards) > 0,
+		Rows:           rows,
+		Zones:          zoneCards,
+		HasAnyCards:    totalCardCount(zoneCards) > 0,
+		DrawEnabled:    boardData.DrawEnabled,
+		ShuffleEnabled: boardData.ShuffleEnabled,
 	}
 
 	if err := statsInspectorTemplate.Execute(w, data); err != nil {
 		log.Printf("render stats inspector: %v", err)
 	}
+}
+
+func ToggleBoardAction(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	action := strings.ToLower(strings.TrimSpace(r.FormValue("action")))
+	switch action {
+	case boardActionDraw, boardActionShuffle:
+	default:
+		http.Error(w, "Invalid action", http.StatusBadRequest)
+		return
+	}
+
+	enabledValue := strings.ToLower(strings.TrimSpace(r.FormValue("enabled")))
+	var enabled bool
+	switch enabledValue {
+	case "1", "true", "yes", "on":
+		enabled = true
+	case "0", "false", "no", "off":
+		enabled = false
+	default:
+		http.Error(w, "Invalid enabled value", http.StatusBadRequest)
+		return
+	}
+
+	if err := updateActionSetting(action, enabled); err != nil {
+		http.Error(w, "Failed to update action setting", http.StatusInternalServerError)
+		log.Printf("update action setting: %v", err)
+		return
+	}
+
+	renderBoard(w)
 }
 
 func buildInspectorZoneCards(boardData BoardData) []InspectorZoneCards {
@@ -859,6 +928,11 @@ func loadBoardData() (BoardData, error) {
 		return BoardData{}, err
 	}
 
+	settings, err := loadActionSettings()
+	if err != nil {
+		return BoardData{}, err
+	}
+
 	data.Frozen.Cards = orderFrozenCards(data.Frozen.Cards)
 
 	data.Deck.Preview = firstNCards(data.Deck.Cards, 5)
@@ -869,6 +943,8 @@ func loadBoardData() (BoardData, error) {
 	data.IsDeckEmpty = len(data.Deck.Cards) == 0
 	data.IsHandFull = len(data.Hand.Cards) >= handLimit
 	data.IsFieldFull = len(data.Field.Cards) >= fieldLimit
+	data.DrawEnabled = settings.DrawEnabled
+	data.ShuffleEnabled = settings.ShuffleEnabled
 
 	return data, nil
 }
@@ -1016,6 +1092,48 @@ func countCardsInZone(zone Zone) (int, error) {
 		WHERE zone = ?
 	`, zone).Scan(&count)
 	return count, err
+}
+
+func loadActionSettings() (ActionSettings, error) {
+	var (
+		drawEnabledValue    int
+		shuffleEnabledValue int
+	)
+
+	err := db.QueryRow(`
+		SELECT draw_enabled, shuffle_enabled
+		FROM app_settings
+		WHERE id = 1
+	`).Scan(&drawEnabledValue, &shuffleEnabledValue)
+	if err != nil {
+		return ActionSettings{}, err
+	}
+
+	return ActionSettings{
+		DrawEnabled:    drawEnabledValue == 1,
+		ShuffleEnabled: shuffleEnabledValue == 1,
+	}, nil
+}
+
+func updateActionSetting(action string, enabled bool) error {
+	switch action {
+	case boardActionDraw:
+		_, err := db.Exec(`
+			UPDATE app_settings
+			SET draw_enabled = ?
+			WHERE id = 1
+		`, boolToSQLiteInt(enabled))
+		return err
+	case boardActionShuffle:
+		_, err := db.Exec(`
+			UPDATE app_settings
+			SET shuffle_enabled = ?
+			WHERE id = 1
+		`, boolToSQLiteInt(enabled))
+		return err
+	default:
+		return sql.ErrNoRows
+	}
 }
 
 func transitionZone(current Zone, action string) (Zone, bool) {

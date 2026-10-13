@@ -45,7 +45,31 @@ func InitDB() error {
 		return err
 	}
 
+	if err := ensureAppSettingsSchema(); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func ensureAppSettingsSchema() error {
+	_, err := db.Exec(`
+		CREATE TABLE IF NOT EXISTS app_settings (
+			id INTEGER PRIMARY KEY CHECK(id = 1),
+			draw_enabled INTEGER NOT NULL DEFAULT 0 CHECK(draw_enabled IN (0, 1)),
+			shuffle_enabled INTEGER NOT NULL DEFAULT 0 CHECK(shuffle_enabled IN (0, 1))
+		)
+	`)
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Exec(`
+		INSERT INTO app_settings (id, draw_enabled, shuffle_enabled)
+		VALUES (1, 0, 0)
+		ON CONFLICT(id) DO NOTHING
+	`)
+	return err
 }
 
 func ensureCardsSchema() error {

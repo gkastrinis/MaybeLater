@@ -39,4 +39,6 @@ type BoardData struct {
 	IsDeckEmpty         bool
 	IsHandFull          bool
 	IsFieldFull         bool
+	DrawEnabled         bool
+	ShuffleEnabled      bool
 }
