@@ -938,6 +938,18 @@ func loadBoardData() (BoardData, error) {
 	data.Deck.Preview = firstNCards(data.Deck.Cards, 5)
 	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
 	data.Frozen.Preview = firstNCards(data.Frozen.Cards, 5)
+	thawedStackIndex := 0
+	for i := range data.Frozen.Preview {
+		if data.Frozen.Preview[i].IsThawed {
+			data.Frozen.Preview[i].ThawedStackIndex = thawedStackIndex
+			thawedStackIndex++
+		}
+	}
+	for i := range data.Frozen.Preview {
+		if data.Frozen.Preview[i].IsThawed {
+			data.Frozen.Preview[i].ThawedStackCount = thawedStackIndex
+		}
+	}
 	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
 	data.FieldPlaceholderPos = placeholderPositions(len(data.Field.Cards), fieldLimit)
 	data.IsDeckEmpty = len(data.Deck.Cards) == 0

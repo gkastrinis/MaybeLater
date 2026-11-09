@@ -20,6 +20,8 @@ type Card struct {
 	Link     string
 	Zone     Zone
 	IsThawed bool
+	ThawedStackIndex int
+	ThawedStackCount int
 }
 
 type ZoneData struct {

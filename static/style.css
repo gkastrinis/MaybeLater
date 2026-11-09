@@ -841,6 +841,11 @@ button.ghost:hover {
 .pile-card:nth-child(4) { transform: translate(0px, 40px); z-index: 2; }
 .pile-card:nth-child(5) { transform: translate(0px, 0px); z-index: 1; }
 
+.ice-pile .pile-card-ice-thawed {
+    /* Keep 40px at the thawed/frozen boundary; spread thawed cards by 128px. */
+    transform: translate(0px, calc(200px - var(--thawed-stack-count) * 40px + (var(--thawed-stack-count) - 1 - var(--thawed-stack-index)) * 128px));
+}
+
 .pile-card-icon {
     border: 1px solid var(--discard);
     background: #1a1f2e;
