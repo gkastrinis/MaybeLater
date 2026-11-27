@@ -988,14 +988,10 @@ button.ghost:hover {
 .discard-pile .pile-card:nth-child(7) { transform: translate(0px, 40px); z-index: 2; }
 .discard-pile .pile-card:nth-child(8) { transform: translate(0px, 0px); z-index: 1; }
 
-.ice-pile-thawed .pile-card:nth-child(1),
+.ice-pile-thawed.ice-pile-empty .pile-card:nth-child(1),
 .ice-pile-frozen.ice-pile-empty .pile-card:nth-child(1) { transform: translate(0px, 0px); }
-.ice-pile-thawed .pile-card:nth-child(2) { transform: translate(55px, 0px); }
-.ice-pile-thawed .pile-card:nth-child(3) { transform: translate(110px, 0px); }
-.ice-pile-thawed .pile-card:nth-child(4) { transform: translate(165px, 0px); }
-.ice-pile-thawed .pile-card:nth-child(5) { transform: translate(220px, 0px); }
 .ice-pile .pile-card.pile-card-ice-thawed {
-    transform: translate(calc(var(--thawed-stack-index) * 55px), 0px);
+	transform: translate(calc((5 - var(--thawed-stack-count) + var(--thawed-stack-index)) * 55px), 0px);
 }
 
 .pile-card-icon {
@@ -1766,7 +1762,4 @@ button.ghost:hover {
         min-height: 320px;
     }
 
-    .ice-pile-thawed .pile-card:nth-child(n) {
-        transform: translate(0, 0);
-    }
 }
