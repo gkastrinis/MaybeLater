@@ -246,9 +246,11 @@ button.ghost:hover {
 
 .zone-blast .blast-card {
     width: 210px;
-    min-height: 120px;
-    height: 120px;
+    min-height: 84px;
+    height: 84px;
     cursor: pointer;
+    display: block;
+    padding: 8px;
     border-color: #ff8a98;
     background: linear-gradient(
         145deg,
@@ -262,9 +264,36 @@ button.ghost:hover {
 }
 
 .zone-blast .blast-card .card-icon {
+    position: relative;
+    height: 100%;
     border-color: #ff9ba4;
     background: rgba(28, 8, 12, 0.38);
+    font-size: 14px;
+}
+
+.zone-blast .blast-card-explosion {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
     font-size: 54px;
+    pointer-events: none;
+}
+
+.zone-blast .blast-card .card-title {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    max-width: 100%;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(28, 8, 12, 0.68);
+    color: #fff;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .field-deck-slot {

@@ -172,10 +172,10 @@
                 hx-swap="innerHTML">
                 <input type="hidden" name="id" value="{{.ID}}">
                 <article class="card blast-card" title="Destroy '{{.Title}}'">
-                    <div class="card-head">
+                    <div class="card-icon">
+                        <span class="blast-card-explosion" aria-hidden="true">💥</span>
                         <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                     </div>
-                    <div class="card-icon">💥</div>
                 </article>
             </form>
             {{end}}
