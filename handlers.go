@@ -173,7 +173,11 @@ func AddBlastCard(w http.ResponseWriter, r *http.Request) {
 
 	title := strings.TrimSpace(r.FormValue("title"))
 	if title == "" {
-		title = strings.TrimSpace(r.Header.Get("HX-Prompt"))
+		promptTitle := strings.TrimSpace(r.Header.Get("HX-Prompt"))
+		if decoded, err := url.PathUnescape(promptTitle); err == nil {
+			promptTitle = decoded
+		}
+		title = strings.TrimSpace(promptTitle)
 	}
 	if title == "" {
 		http.Error(w, "Title is required", http.StatusBadRequest)
