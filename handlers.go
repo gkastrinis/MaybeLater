@@ -309,7 +309,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -368,7 +368,7 @@ func ViewFreezePile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY is_thawed DESC, pile_index DESC, id DESC
@@ -427,7 +427,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -746,6 +746,19 @@ func MoveCard(w http.ResponseWriter, r *http.Request) {
 		renderBoard(w)
 		return
 	}
+	if action == "drop" || action == "gold" {
+		if currentZone != ZoneDiscard {
+			http.Error(w, "Invalid move", http.StatusBadRequest)
+			return
+		}
+		_, err := db.Exec(`UPDATE cards SET is_dropped = ? WHERE id = ?`, boolToSQLiteInt(action == "drop"), id)
+		if err != nil {
+			http.Error(w, "Failed to update card", http.StatusInternalServerError)
+			return
+		}
+		renderBoard(w)
+		return
+	}
 
 	nextZone, ok := transitionZone(currentZone, action)
 	if !ok {
@@ -883,7 +896,7 @@ func UpdateCardArt(w http.ResponseWriter, r *http.Request) {
 
 func loadBoardData() (BoardData, error) {
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), pile_index
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), pile_index
 		FROM cards
 		ORDER BY pile_index DESC, id DESC
 	`)
@@ -936,18 +949,37 @@ func loadBoardData() (BoardData, error) {
 	data.Frozen.Cards = orderFrozenCards(data.Frozen.Cards)
 
 	data.Deck.Preview = firstNCards(data.Deck.Cards, 5)
-	data.Discard.Preview = firstNCards(data.Discard.Cards, 5)
-	data.Frozen.Preview = firstNCards(data.Frozen.Cards, 5)
+	data.Discard.Preview = firstNCards(data.Discard.Cards, 8)
+	for _, card := range data.Frozen.Cards {
+		if card.IsThawed {
+			data.ThawedPreview = append(data.ThawedPreview, card)
+		} else {
+			data.FrozenPreview = append(data.FrozenPreview, card)
+			data.FrozenCardCount++
+		}
+	}
+	data.ThawedPreview = firstNCards(data.ThawedPreview, 5)
+	data.FrozenPreview = firstNCards(data.FrozenPreview, 1)
+	frozenStackSize := data.FrozenCardCount
+	if frozenStackSize > 5 {
+		frozenStackSize = 5
+	}
+	if frozenStackSize > 1 {
+		data.FrozenBackSlots = make([]int, frozenStackSize-1)
+		for i := range data.FrozenBackSlots {
+			data.FrozenBackSlots[i] = i
+		}
+	}
 	thawedStackIndex := 0
-	for i := range data.Frozen.Preview {
-		if data.Frozen.Preview[i].IsThawed {
-			data.Frozen.Preview[i].ThawedStackIndex = thawedStackIndex
+	for i := range data.ThawedPreview {
+		if data.ThawedPreview[i].IsThawed {
+			data.ThawedPreview[i].ThawedStackIndex = thawedStackIndex
 			thawedStackIndex++
 		}
 	}
-	for i := range data.Frozen.Preview {
-		if data.Frozen.Preview[i].IsThawed {
-			data.Frozen.Preview[i].ThawedStackCount = thawedStackIndex
+	for i := range data.ThawedPreview {
+		if data.ThawedPreview[i].IsThawed {
+			data.ThawedPreview[i].ThawedStackCount = thawedStackIndex
 		}
 	}
 	data.HandPlaceholderPos = placeholderPositions(len(data.Hand.Cards), handLimit)
@@ -1010,6 +1042,7 @@ func moveCardToZone(id int, zone Zone) error {
 		SET
 			zone = ?,
 			is_thawed = 0,
+			is_dropped = 0,
 			pile_index = (
 				SELECT COALESCE(MAX(pile_index), 0) + 1
 				FROM cards
@@ -1176,23 +1209,26 @@ type rowCardScanner interface {
 }
 
 func scanCard(scanner rowCardScanner, card *Card) error {
-	var thawedValue int
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue); err != nil {
+	var thawedValue, droppedValue int
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
+	card.IsDropped = droppedValue == 1
 	return nil
 }
 
 func scanCardWithPileIndex(scanner rowCardScanner, card *Card) error {
 	var (
-		thawedValue int
-		pileIndex   int
+		thawedValue  int
+		droppedValue int
+		pileIndex    int
 	)
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &pileIndex); err != nil {
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &pileIndex); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
+	card.IsDropped = droppedValue == 1
 	return nil
 }
 

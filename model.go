@@ -12,14 +12,15 @@ const (
 )
 
 type Card struct {
-	ID       int
-	Title    string
-	Kind     string
-	Icon     string
-	ImageURL string
-	Link     string
-	Zone     Zone
-	IsThawed bool
+	ID               int
+	Title            string
+	Kind             string
+	Icon             string
+	ImageURL         string
+	Link             string
+	Zone             Zone
+	IsThawed         bool
+	IsDropped        bool
 	ThawedStackIndex int
 	ThawedStackCount int
 }
@@ -36,6 +37,10 @@ type BoardData struct {
 	Blast               ZoneData
 	Discard             ZoneData
 	Frozen              ZoneData
+	ThawedPreview       []Card
+	FrozenPreview       []Card
+	FrozenCardCount     int
+	FrozenBackSlots     []int
 	HandPlaceholderPos  []int
 	FieldPlaceholderPos []int
 	IsDeckEmpty         bool

@@ -34,7 +34,8 @@ func InitDB() error {
 			link_url TEXT NOT NULL DEFAULT '',
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
-			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
+			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1)),
+			is_dropped INTEGER NOT NULL DEFAULT 0 CHECK(is_dropped IN (0, 1))
 		)
 	`)
 	if err != nil {
@@ -95,6 +96,10 @@ func ensureCardsSchema() error {
 	if err != nil {
 		return err
 	}
+	hasIsDropped, err := tableHasColumn("cards", "is_dropped")
+	if err != nil {
+		return err
+	}
 	hasLinkURL, err := tableHasColumn("cards", "link_url")
 	if err != nil {
 		return err
@@ -115,6 +120,7 @@ func ensureCardsSchema() error {
 		!hasLinkURL ||
 		!hasPileIndex ||
 		!hasIsThawed ||
+		!hasIsDropped ||
 		hasUpdatedAt ||
 		hasCreatedAt
 	if !requiresMigration {
@@ -142,7 +148,8 @@ func ensureCardsSchema() error {
 			link_url TEXT NOT NULL DEFAULT '',
 			zone TEXT NOT NULL CHECK(zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast')),
 			pile_index INTEGER NOT NULL DEFAULT 0,
-			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1))
+			is_thawed INTEGER NOT NULL DEFAULT 0 CHECK(is_thawed IN (0, 1)),
+			is_dropped INTEGER NOT NULL DEFAULT 0 CHECK(is_dropped IN (0, 1))
 		)
 	`)
 	if err != nil {
@@ -167,6 +174,7 @@ func ensureCardsSchema() error {
 				` + linkExprForMigration(hasLinkURL) + ` AS link_url,
 				CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END AS normalized_zone,
 				` + thawedExprForMigration(hasIsThawed) + ` AS normalized_thawed,
+				` + droppedExprForMigration(hasIsDropped) + ` AS normalized_dropped,
 				ROW_NUMBER() OVER (
 					PARTITION BY CASE WHEN zone = 'continuous' THEN 'deck' ELSE zone END
 					ORDER BY ` + orderExpr + `
@@ -174,8 +182,8 @@ func ensureCardsSchema() error {
 			FROM cards
 			WHERE zone IN ('deck', 'hand', 'field', 'discard', 'frozen', 'blast', 'continuous')
 		)
-		INSERT INTO cards_new(id, title, kind, icon, image_url, link_url, zone, pile_index, is_thawed)
-		SELECT id, title, kind, icon, image_url, link_url, normalized_zone, normalized_index, normalized_thawed
+		INSERT INTO cards_new(id, title, kind, icon, image_url, link_url, zone, pile_index, is_thawed, is_dropped)
+		SELECT id, title, kind, icon, image_url, link_url, normalized_zone, normalized_index, normalized_thawed, normalized_dropped
 		FROM ordered_cards
 	`
 
@@ -196,6 +204,13 @@ func ensureCardsSchema() error {
 
 	err = tx.Commit()
 	return err
+}
+
+func droppedExprForMigration(hasIsDropped bool) string {
+	if hasIsDropped {
+		return "COALESCE(is_dropped, 0)"
+	}
+	return "0"
 }
 
 func thawedExprForMigration(hasIsThawed bool) string {

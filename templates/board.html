@@ -8,7 +8,7 @@
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
                 {{range .Discard.Preview}}
-                <article class="pile-card" title="{{.Title}}">
+                <article class="pile-card{{if .IsDropped}} pile-card-dropped{{end}}" title="{{.Title}}">
                     <div class="pile-card-head">
                         <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                         <div class="pile-card-kind-icon" title="{{.Kind}}">
@@ -26,7 +26,7 @@
                     </div>
                 </article>
                 {{end}}
-                {{if gt (len .Discard.Cards) 5}}
+                {{if gt (len .Discard.Cards) 8}}
                 <article class="pile-card pile-card-overflow" aria-hidden="true"></article>
                 {{end}}
             </div>
@@ -96,33 +96,22 @@
                 </div>
             </article>
             {{end}}
-            <article class="card field-slot-spacer" aria-hidden="true"></article>
-            <article class="field-deck-slot">
-                <div class="deck-pile-stack">
-                    {{if .Deck.Preview}}
-                    <div
-                        class="deck-pile deck-pile-field"
-                        data-count="{{len .Deck.Cards}}"
-                        hx-get="/deck/view"
-                        hx-target="#modal-root"
-                        hx-swap="innerHTML">
-                        {{range .Deck.Preview}}
-                        <article class="deck-back-card deck-back-card-field" aria-hidden="true">
-                            <div class="deck-back-pattern"></div>
-                            <div class="deck-back-bolt">🃏</div>
-                        </article>
-                        {{end}}
-                    </div>
-                    {{else}}
-                    <div class="deck-pile deck-pile-empty deck-pile-field" data-count="{{len .Deck.Cards}}" aria-hidden="true">
-                        <article class="deck-back-card deck-back-card-field">
-                            <div class="deck-back-pattern"></div>
-                            <div class="deck-back-bolt">🃏</div>
-                        </article>
-                    </div>
-                    {{end}}
-                </div>
-            </article>
+        </div>
+    </div>
+
+    <div class="zone zone-deck">
+        <div class="deck-pile-stack">
+            {{if .Deck.Preview}}
+            <div class="deck-pile deck-pile-field" data-count="{{len .Deck.Cards}}" hx-get="/deck/view" hx-target="#modal-root" hx-swap="innerHTML">
+                {{range .Deck.Preview}}
+                <article class="deck-back-card deck-back-card-field" aria-hidden="true"><div class="deck-back-pattern"></div><div class="deck-back-bolt">🃏</div></article>
+                {{end}}
+            </div>
+            {{else}}
+            <div class="deck-pile deck-pile-empty deck-pile-field" data-count="{{len .Deck.Cards}}" aria-hidden="true">
+                <article class="deck-back-card deck-back-card-field"><div class="deck-back-pattern"></div><div class="deck-back-bolt">🃏</div></article>
+            </div>
+            {{end}}
         </div>
     </div>
 
@@ -238,14 +227,14 @@
 
     <div class="zone zone-side-ice">
         <div class="pile-segment pile-segment-ice">
-            {{if .Frozen.Preview}}
+            {{if .ThawedPreview}}
             <div
-                class="ice-pile"
+                class="ice-pile ice-pile-thawed"
                 hx-get="/freeze/view"
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
-                {{range .Frozen.Preview}}
-                <article class="pile-card pile-card-ice{{if .IsThawed}} pile-card-ice-thawed{{end}}"{{if .IsThawed}} style="--thawed-stack-index: {{.ThawedStackIndex}}; --thawed-stack-count: {{.ThawedStackCount}}"{{end}} title="{{.Title}}">
+                {{range .ThawedPreview}}
+                <article class="pile-card pile-card-ice pile-card-ice-thawed" style="--thawed-stack-index: {{.ThawedStackIndex}}; --thawed-stack-count: {{.ThawedStackCount}}" title="{{.Title}}">
                     <div class="pile-card-head">
                         <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                         <div class="pile-card-kind-icon" title="{{.Kind}}">
@@ -263,21 +252,53 @@
                     </div>
                 </article>
                 {{end}}
-                {{if gt (len .Frozen.Cards) 5}}
-                <article class="pile-card pile-card-ice pile-card-overflow" aria-hidden="true"></article>
-                {{end}}
             </div>
             {{else}}
-            <div class="ice-pile ice-pile-empty" aria-hidden="true">
-                <article class="pile-card pile-card-ice">
+            <div class="ice-pile ice-pile-empty ice-pile-thawed" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+                <article class="pile-card pile-card-ice pile-card-ice-thawed">
                     <div class="pile-card-head">
-                        <div class="pile-card-title">Ice Pile</div>
+                        <div class="pile-card-title">Thawed</div>
                     </div>
-                    <div class="pile-card-icon">🧊</div>
+                    <div class="pile-card-icon">♨️</div>
                 </article>
             </div>
             {{end}}
         </div>
+    </div>
+
+    <div class="zone zone-frozen-pile">
+        {{if .FrozenPreview}}
+        <div class="ice-pile ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+            {{range .FrozenBackSlots}}
+            <article class="ice-stack-item ice-stack-back" aria-hidden="true">
+                <div class="ice-stack-pattern"></div>
+                <div class="ice-stack-mark">🧊</div>
+            </article>
+            {{end}}
+            {{with index .FrozenPreview 0}}
+            <article class="pile-card pile-card-ice ice-stack-item ice-stack-face" title="{{.Title}}">
+                <div class="pile-card-head">
+                    <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
+                    <div class="pile-card-kind-icon" title="{{.Kind}}">
+                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
+                    </div>
+                </div>
+                <div class="pile-card-icon">
+                    {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}
+                        {{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">{{else}}{{.Icon}}{{end}}
+                    {{if .Link}}</a>{{end}}
+                </div>
+            </article>
+            {{end}}
+        </div>
+        {{else}}
+        <div class="ice-pile ice-pile-empty ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+            <article class="pile-card pile-card-ice">
+                <div class="pile-card-head"><div class="pile-card-title">Frozen</div></div>
+                <div class="pile-card-icon">🧊</div>
+            </article>
+        </div>
+        {{end}}
     </div>
 
 </section>
