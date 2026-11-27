@@ -651,6 +651,7 @@ button.ghost:hover {
         #4f3518 100%
     );
     box-shadow:
+        0 3px 4px rgba(0, 0, 0, 0.32),
         0 10px 20px rgba(0, 0, 0, 0.28),
         inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
@@ -711,6 +712,7 @@ button.ghost:hover {
         #a8b7c9 100%
     );
     box-shadow:
+        0 3px 4px rgba(0, 0, 0, 0.3),
         0 10px 20px rgba(0, 0, 0, 0.26),
         inset 0 0 0 1px rgba(86, 103, 129, 0.16);
 }
