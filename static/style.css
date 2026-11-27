@@ -990,10 +990,10 @@ button.ghost:hover {
 .discard-pile .pile-card:nth-child(7) { transform: translate(0px, 40px); z-index: 2; }
 .discard-pile .pile-card:nth-child(8) { transform: translate(0px, 0px); z-index: 1; }
 
-.ice-pile-thawed.ice-pile-empty .pile-card:nth-child(1),
+.ice-pile-thawed.ice-pile-empty .pile-card:nth-child(1) { transform: translate(210px, 0px); }
 .ice-pile-frozen.ice-pile-empty .pile-card:nth-child(1) { transform: translate(0px, 0px); }
 .ice-pile .pile-card.pile-card-ice-thawed {
-	transform: translate(calc((5 - var(--thawed-stack-count) + var(--thawed-stack-index)) * 55px), 0px);
+	transform: translate(calc((5 - var(--thawed-stack-count) + var(--thawed-stack-index)) * 52.5px), 0px);
 }
 
 .pile-card-icon {
