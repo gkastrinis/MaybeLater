@@ -1115,11 +1115,21 @@ func shuffleFrozenZone() error {
 }
 
 func setFrozenCardThawed(id int, isThawed bool) error {
+	if isThawed {
+		_, err := db.Exec(`
+			UPDATE cards
+			SET is_thawed = 1,
+				pile_index = (SELECT COALESCE(MIN(pile_index), 0) - 1 FROM cards WHERE zone = ? AND is_thawed = 1)
+			WHERE id = ? AND zone = ?
+		`, ZoneFrozen, id, ZoneFrozen)
+		return err
+	}
+
 	_, err := db.Exec(`
 		UPDATE cards
-		SET is_thawed = ?
+		SET is_thawed = 0
 		WHERE id = ? AND zone = ?
-	`, boolToSQLiteInt(isThawed), id, ZoneFrozen)
+	`, id, ZoneFrozen)
 	return err
 }
 
