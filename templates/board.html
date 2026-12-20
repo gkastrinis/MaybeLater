@@ -4,6 +4,7 @@
             {{if .Discard.Preview}}
             <div
                 class="discard-pile"
+                data-count="{{len .Discard.Cards}}"
                 hx-get="/discard/view"
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
@@ -31,7 +32,7 @@
                 {{end}}
             </div>
             {{else}}
-            <div class="discard-pile discard-pile-empty" aria-hidden="true">
+            <div class="discard-pile discard-pile-empty" data-count="{{len .Discard.Cards}}" aria-hidden="true">
                 <article class="pile-card">
                     <div class="pile-card-head">
                         <div class="pile-card-title">Done Pile</div>
