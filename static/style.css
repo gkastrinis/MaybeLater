@@ -330,6 +330,11 @@ button.ghost:hover {
     gap: 8px;
 }
 
+.deck-card-missing {
+    background: rgba(103, 212, 166, 0.01);
+    border: 1px dashed var(--deck);
+}
+
 .card-head {
     display: flex;
     align-items: flex-start;
@@ -1634,6 +1639,10 @@ button.ghost:hover {
         #225f45 84%,
         #174536 100%
     );
+}
+
+.deck-inspector .card.deck-card-missing {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.2));
 }
 
 .discard-inspector .card,

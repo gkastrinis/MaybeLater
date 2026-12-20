@@ -19,8 +19,10 @@ type Card struct {
 	ImageURL         string
 	Link             string
 	Zone             Zone
+	PileIndex        int
 	IsThawed         bool
 	IsDropped        bool
+	IsMissing        bool
 	ThawedStackIndex int
 	ThawedStackCount int
 }

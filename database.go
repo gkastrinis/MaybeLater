@@ -45,6 +45,11 @@ func InitDB() error {
 	if err := ensureCardsSchema(); err != nil {
 		return err
 	}
+	if _, err := db.Exec(`ALTER TABLE cards ADD COLUMN is_missing INTEGER NOT NULL DEFAULT 0 CHECK(is_missing IN (0, 1))`); err != nil {
+		if !strings.Contains(strings.ToLower(err.Error()), "duplicate column name") {
+			return err
+		}
+	}
 
 	if err := ensureAppSettingsSchema(); err != nil {
 		return err

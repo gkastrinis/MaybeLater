@@ -431,7 +431,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_missing, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -445,7 +445,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	cards := []Card{}
 	for rows.Next() {
 		var card Card
-		if err := scanCard(rows, &card); err != nil {
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &card.IsThawed, &card.IsDropped, &card.IsMissing); err != nil {
 			http.Error(w, "Failed to load deck", http.StatusInternalServerError)
 			return
 		}
@@ -733,6 +733,18 @@ func MoveCard(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Card not found", http.StatusNotFound)
 		return
 	}
+	if action == "toggle-missing" {
+		if currentZone != ZoneDeck {
+			http.Error(w, "Invalid move", http.StatusBadRequest)
+			return
+		}
+		if _, err := db.Exec(`UPDATE cards SET is_missing = CASE is_missing WHEN 1 THEN 0 ELSE 1 END WHERE id = ?`, id); err != nil {
+			http.Error(w, "Failed to update card", http.StatusInternalServerError)
+			return
+		}
+		renderBoard(w)
+		return
+	}
 
 	if action == "thaw" || action == "refreeze" {
 		if currentZone != ZoneFrozen {
@@ -940,6 +952,9 @@ func loadBoardData() (BoardData, error) {
 			data.Frozen.Cards = append(data.Frozen.Cards, card)
 		}
 	}
+	sort.SliceStable(data.Field.Cards, func(i, j int) bool {
+		return data.Field.Cards[i].PileIndex < data.Field.Cards[j].PileIndex
+	})
 
 	if err := rows.Err(); err != nil {
 		return BoardData{}, err
@@ -1236,9 +1251,8 @@ func scanCardWithPileIndex(scanner rowCardScanner, card *Card) error {
 	var (
 		thawedValue  int
 		droppedValue int
-		pileIndex    int
 	)
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &pileIndex); err != nil {
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &card.PileIndex); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
