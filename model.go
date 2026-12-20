@@ -23,6 +23,7 @@ type Card struct {
 	IsThawed         bool
 	IsDropped        bool
 	IsMissing        bool
+	IsFoil           bool
 	ThawedStackIndex int
 	ThawedStackCount int
 }
@@ -50,4 +51,5 @@ type BoardData struct {
 	IsFieldFull         bool
 	DrawEnabled         bool
 	ShuffleEnabled      bool
+	HideBlastCards      bool
 }

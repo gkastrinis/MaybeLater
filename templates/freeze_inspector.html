@@ -23,9 +23,7 @@
         <article class="card done{{if .IsThawed}} freeze-card-thawed{{end}}">
             <div class="card-head">
                 <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
-                <div class="card-kind-icon" title="{{.Kind}}">
-                    {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
-                </div>
+                <div class="card-kind-icon" title="{{.Kind}}">{{if .IsThawed}}♨️{{else}}🧊{{end}}</div>
             </div>
             <div class="card-icon">
                 {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}

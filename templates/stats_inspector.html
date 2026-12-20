@@ -69,6 +69,17 @@
                                         Shuffle deck {{if .ShuffleEnabled}}ON{{else}}OFF{{end}}
                                     </button>
                                 </form>
+                                <form
+                                    hx-post="/settings/board-action"
+                                    hx-target="#board"
+                                    hx-swap="innerHTML"
+                                    hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                                    <input type="hidden" name="action" value="hide-blast-cards">
+                                    <input type="hidden" name="enabled" value="{{if .HideBlastCards}}0{{else}}1{{end}}">
+                                    <button class="stats-toggle-button{{if .HideBlastCards}} is-enabled{{end}}" type="submit">
+                                        Blast cards {{if .HideBlastCards}}HIDDEN{{else}}VISIBLE{{end}}
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -102,11 +113,9 @@
             <article class="card stats-modal-card stats-zone-card-{{$zoneKey}}{{if and (eq $zoneKey "frozen") .IsThawed}} freeze-card-thawed{{end}}">
                 <div class="card-head">
                     <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
-                    <div class="card-kind-icon" title="{{.Kind}}">
-                        {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
-                    </div>
+                    <div class="card-kind-icon" title="{{.Kind}}">{{if eq $zoneKey "frozen"}}{{if .IsThawed}}♨️{{else}}🧊{{end}}{{else if eq $zoneKey "discard"}}{{if .IsDropped}}🪦{{else}}🏆{{end}}{{else if and (eq $zoneKey "deck") .IsMissing}}🫥{{end}}</div>
                 </div>
-                <div class="card-icon">
+                <div class="card-icon{{if .IsFoil}} card-icon-foil{{end}}">
                     {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}
                         {{if .ImageURL}}
                         <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
@@ -116,6 +125,10 @@
                     {{if .Link}}</a>{{end}}
                 </div>
                 <div class="card-actions stats-card-actions">
+                    <form hx-post="/card/foil" hx-target="#board" hx-swap="innerHTML" hx-on::after-request="htmx.ajax('GET', '/stats/view', {target:'#modal-root', swap:'innerHTML'})">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <button class="ghost{{if .IsFoil}} is-active{{end}}" type="submit" title="{{if .IsFoil}}Remove foil{{else}}Add foil{{end}}" aria-label="{{if .IsFoil}}Remove foil{{else}}Add foil{{end}}">⭐</button>
+                    </form>
                     <form
                         hx-post="/card/art"
                         hx-target="#board"

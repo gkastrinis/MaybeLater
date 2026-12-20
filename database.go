@@ -50,6 +50,11 @@ func InitDB() error {
 			return err
 		}
 	}
+	if _, err := db.Exec(`ALTER TABLE cards ADD COLUMN is_foil INTEGER NOT NULL DEFAULT 0 CHECK(is_foil IN (0, 1))`); err != nil {
+		if !strings.Contains(strings.ToLower(err.Error()), "duplicate column name") {
+			return err
+		}
+	}
 
 	if err := ensureAppSettingsSchema(); err != nil {
 		return err
@@ -68,6 +73,11 @@ func ensureAppSettingsSchema() error {
 	`)
 	if err != nil {
 		return err
+	}
+	if _, err := db.Exec(`ALTER TABLE app_settings ADD COLUMN hide_blast_cards INTEGER NOT NULL DEFAULT 0 CHECK(hide_blast_cards IN (0, 1))`); err != nil {
+		if !strings.Contains(strings.ToLower(err.Error()), "duplicate column name") {
+			return err
+		}
 	}
 
 	_, err = db.Exec(`

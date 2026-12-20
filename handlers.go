@@ -34,6 +34,7 @@ const (
 type ActionSettings struct {
 	DrawEnabled    bool
 	ShuffleEnabled bool
+	HideBlastCards bool
 }
 
 func Home(w http.ResponseWriter, r *http.Request) {
@@ -313,7 +314,7 @@ func ViewDiscardPile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_foil, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -372,7 +373,7 @@ func ViewFreezePile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_foil, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY is_thawed DESC, pile_index DESC, id DESC
@@ -431,7 +432,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_missing, 0)
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_missing, 0), COALESCE(is_foil, 0)
 		FROM cards
 		WHERE zone = ?
 		ORDER BY pile_index DESC, id DESC
@@ -445,7 +446,7 @@ func ViewDeck(w http.ResponseWriter, r *http.Request) {
 	cards := []Card{}
 	for rows.Next() {
 		var card Card
-		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &card.IsThawed, &card.IsDropped, &card.IsMissing); err != nil {
+		if err := rows.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &card.IsThawed, &card.IsDropped, &card.IsMissing, &card.IsFoil); err != nil {
 			http.Error(w, "Failed to load deck", http.StatusInternalServerError)
 			return
 		}
@@ -511,6 +512,7 @@ type StatsInspectorData struct {
 	HasAnyCards    bool
 	DrawEnabled    bool
 	ShuffleEnabled bool
+	HideBlastCards bool
 }
 
 func ViewStats(w http.ResponseWriter, r *http.Request) {
@@ -538,6 +540,7 @@ func ViewStats(w http.ResponseWriter, r *http.Request) {
 		HasAnyCards:    totalCardCount(zoneCards) > 0,
 		DrawEnabled:    boardData.DrawEnabled,
 		ShuffleEnabled: boardData.ShuffleEnabled,
+		HideBlastCards: boardData.HideBlastCards,
 	}
 
 	if err := statsInspectorTemplate.Execute(w, data); err != nil {
@@ -553,7 +556,7 @@ func ToggleBoardAction(w http.ResponseWriter, r *http.Request) {
 
 	action := strings.ToLower(strings.TrimSpace(r.FormValue("action")))
 	switch action {
-	case boardActionDraw, boardActionShuffle:
+	case boardActionDraw, boardActionShuffle, "hide-blast-cards":
 	default:
 		http.Error(w, "Invalid action", http.StatusBadRequest)
 		return
@@ -910,9 +913,27 @@ func UpdateCardArt(w http.ResponseWriter, r *http.Request) {
 	renderBoard(w)
 }
 
+func ToggleCardFoil(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	id := parsePositiveInt(r.FormValue("id"))
+	if id <= 0 {
+		http.Error(w, "Invalid card id", http.StatusBadRequest)
+		return
+	}
+	if _, err := db.Exec(`UPDATE cards SET is_foil = CASE is_foil WHEN 1 THEN 0 ELSE 1 END WHERE id = ?`, id); err != nil {
+		http.Error(w, "Failed to update foil", http.StatusInternalServerError)
+		log.Printf("toggle card foil: %v", err)
+		return
+	}
+	renderBoard(w)
+}
+
 func loadBoardData() (BoardData, error) {
 	rows, err := db.Query(`
-		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), pile_index
+		SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), zone, COALESCE(is_thawed, 0), COALESCE(is_dropped, 0), COALESCE(is_missing, 0), pile_index, COALESCE(is_foil, 0)
 		FROM cards
 		ORDER BY pile_index DESC, id DESC
 	`)
@@ -1008,6 +1029,7 @@ func loadBoardData() (BoardData, error) {
 	data.IsFieldFull = len(data.Field.Cards) >= fieldLimit
 	data.DrawEnabled = settings.DrawEnabled
 	data.ShuffleEnabled = settings.ShuffleEnabled
+	data.HideBlastCards = settings.HideBlastCards
 
 	return data, nil
 }
@@ -1172,13 +1194,14 @@ func loadActionSettings() (ActionSettings, error) {
 	var (
 		drawEnabledValue    int
 		shuffleEnabledValue int
+		hideBlastCardsValue int
 	)
 
 	err := db.QueryRow(`
-		SELECT draw_enabled, shuffle_enabled
+		SELECT draw_enabled, shuffle_enabled, hide_blast_cards
 		FROM app_settings
 		WHERE id = 1
-	`).Scan(&drawEnabledValue, &shuffleEnabledValue)
+	`).Scan(&drawEnabledValue, &shuffleEnabledValue, &hideBlastCardsValue)
 	if err != nil {
 		return ActionSettings{}, err
 	}
@@ -1186,6 +1209,7 @@ func loadActionSettings() (ActionSettings, error) {
 	return ActionSettings{
 		DrawEnabled:    drawEnabledValue == 1,
 		ShuffleEnabled: shuffleEnabledValue == 1,
+		HideBlastCards: hideBlastCardsValue == 1,
 	}, nil
 }
 
@@ -1204,6 +1228,9 @@ func updateActionSetting(action string, enabled bool) error {
 			SET shuffle_enabled = ?
 			WHERE id = 1
 		`, boolToSQLiteInt(enabled))
+		return err
+	case "hide-blast-cards":
+		_, err := db.Exec(`UPDATE app_settings SET hide_blast_cards = ? WHERE id = 1`, boolToSQLiteInt(enabled))
 		return err
 	default:
 		return sql.ErrNoRows
@@ -1238,12 +1265,13 @@ type rowCardScanner interface {
 }
 
 func scanCard(scanner rowCardScanner, card *Card) error {
-	var thawedValue, droppedValue int
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue); err != nil {
+	var thawedValue, droppedValue, foilValue int
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &foilValue); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
 	card.IsDropped = droppedValue == 1
+	card.IsFoil = foilValue == 1
 	return nil
 }
 
@@ -1251,12 +1279,16 @@ func scanCardWithPileIndex(scanner rowCardScanner, card *Card) error {
 	var (
 		thawedValue  int
 		droppedValue int
+		missingValue int
+		foilValue    int
 	)
-	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &card.PileIndex); err != nil {
+	if err := scanner.Scan(&card.ID, &card.Title, &card.Kind, &card.Icon, &card.ImageURL, &card.Link, &card.Zone, &thawedValue, &droppedValue, &missingValue, &card.PileIndex, &foilValue); err != nil {
 		return err
 	}
 	card.IsThawed = thawedValue == 1
 	card.IsDropped = droppedValue == 1
+	card.IsMissing = missingValue == 1
+	card.IsFoil = foilValue == 1
 	return nil
 }
 

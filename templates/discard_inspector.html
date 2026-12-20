@@ -23,11 +23,9 @@
         <article class="card done{{if .IsDropped}} done-dropped{{end}}">
             <div class="card-head">
                 <div class="card-title" data-full-title="{{.Title}}">{{.Title}}</div>
-                <div class="card-kind-icon" title="{{.Kind}}">
-                    {{if eq .Kind "game"}}🎮{{else if eq .Kind "book"}}📚{{else if eq .Kind "series"}}📺{{else if eq .Kind "movie"}}🎬{{else if eq .Kind "misc"}}🧩{{end}}
-                </div>
+                <div class="card-kind-icon" title="{{.Kind}}">{{if .IsDropped}}🪦{{else}}🏆{{end}}</div>
             </div>
-            <div class="card-icon">
+            <div class="card-icon{{if .IsFoil}} card-icon-foil{{end}}">
                 {{if .Link}}<a class="card-art-link" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{end}}
                     {{if .ImageURL}}
                     <img src="{{.ImageURL}}" alt="{{.Title}}" data-cache-local="true">
