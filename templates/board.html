@@ -4,7 +4,6 @@
             {{if .Discard.Preview}}
             <div
                 class="discard-pile"
-                data-count="{{len .Discard.Cards}}"
                 hx-get="/discard/view"
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
@@ -32,7 +31,7 @@
                 {{end}}
             </div>
             {{else}}
-            <div class="discard-pile discard-pile-empty" data-count="{{len .Discard.Cards}}" aria-hidden="true">
+            <div class="discard-pile discard-pile-empty" aria-hidden="true">
                 <article class="pile-card">
                     <div class="pile-card-head">
                         <div class="pile-card-title">Done Pile</div>
@@ -103,14 +102,14 @@
     <div class="zone zone-deck">
         <div class="deck-pile-stack">
             {{if .Deck.Preview}}
-            <div class="deck-pile deck-pile-field" data-count="{{len .Deck.Cards}}" hx-get="/deck/view" hx-target="#modal-root" hx-swap="innerHTML">
+            <div class="deck-pile deck-pile-field" hx-get="/deck/view" hx-target="#modal-root" hx-swap="innerHTML">
                 {{range .Deck.Preview}}
-                <article class="deck-back-card deck-back-card-field" aria-hidden="true"><div class="deck-back-pattern"></div><div class="deck-back-bolt">🃏</div></article>
+                <article class="deck-back-card deck-back-card-field" aria-hidden="true"><div class="deck-back-pattern"></div></article>
                 {{end}}
             </div>
             {{else}}
-            <div class="deck-pile deck-pile-empty deck-pile-field" data-count="{{len .Deck.Cards}}" aria-hidden="true">
-                <article class="deck-back-card deck-back-card-field"><div class="deck-back-pattern"></div><div class="deck-back-bolt">🃏</div></article>
+            <div class="deck-pile deck-pile-empty deck-pile-field" aria-hidden="true">
+                <article class="deck-back-card deck-back-card-field"><div class="deck-back-pattern"></div></article>
             </div>
             {{end}}
         </div>
@@ -274,7 +273,7 @@
 
     <div class="zone zone-frozen-pile">
         {{if .FrozenPreview}}
-        <div class="ice-pile ice-pile-frozen" data-count="{{.FrozenCardCount}}" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+        <div class="ice-pile ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
             {{range .FrozenBackSlots}}
             <article class="ice-stack-item ice-stack-back" aria-hidden="true">
                 <div class="ice-stack-pattern"></div>
@@ -298,7 +297,7 @@
             {{end}}
         </div>
         {{else}}
-        <div class="ice-pile ice-pile-empty ice-pile-frozen" data-count="{{.FrozenCardCount}}" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+        <div class="ice-pile ice-pile-empty ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
             <article class="pile-card pile-card-ice">
                 <div class="pile-card-head"><div class="pile-card-title">Frozen</div></div>
                 <div class="pile-card-icon">🧊</div>
