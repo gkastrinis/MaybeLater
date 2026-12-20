@@ -145,6 +145,11 @@
                         <input type="hidden" name="action" value="return">
                         <button class="ghost" type="submit" title="Return to deck">🃏</button>
                     </form>
+                    <form hx-post="/card/move" hx-target="#board" hx-swap="innerHTML">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <input type="hidden" name="action" value="freeze">
+                        <button class="ghost" type="submit" title="Freeze">🧊</button>
+                    </form>
                 </div>
             </article>
             {{end}}
@@ -268,7 +273,7 @@
 
     <div class="zone zone-frozen-pile">
         {{if .FrozenPreview}}
-        <div class="ice-pile ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+        <div class="ice-pile ice-pile-frozen" data-count="{{.FrozenCardCount}}" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
             {{range .FrozenBackSlots}}
             <article class="ice-stack-item ice-stack-back" aria-hidden="true">
                 <div class="ice-stack-pattern"></div>
@@ -292,7 +297,7 @@
             {{end}}
         </div>
         {{else}}
-        <div class="ice-pile ice-pile-empty ice-pile-frozen" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
+        <div class="ice-pile ice-pile-empty ice-pile-frozen" data-count="{{.FrozenCardCount}}" hx-get="/freeze/view" hx-target="#modal-root" hx-swap="innerHTML">
             <article class="pile-card pile-card-ice">
                 <div class="pile-card-head"><div class="pile-card-title">Frozen</div></div>
                 <div class="pile-card-icon">🧊</div>

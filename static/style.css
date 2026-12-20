@@ -920,6 +920,28 @@ button.ghost:hover {
     min-height: 320px;
 }
 
+.ice-pile-frozen::after {
+    content: attr(data-count);
+    position: absolute;
+    left: calc(50% + 16px);
+    top: 74%;
+    transform: translate(-50%, -50%);
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(18, 28, 36, 0.88);
+    border: 1px solid color-mix(in srgb, var(--ice) 80%, white);
+    color: #eafaff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    z-index: 7;
+    pointer-events: none;
+}
+
 .ice-stack-item {
     position: absolute;
     left: 0;

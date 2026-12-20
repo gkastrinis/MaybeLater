@@ -1225,7 +1225,7 @@ func transitionZone(current Zone, action string) (Zone, bool) {
 	case "complete":
 		return ZoneDiscard, current == ZoneField
 	case "freeze":
-		return ZoneFrozen, current == ZoneField
+		return ZoneFrozen, current == ZoneField || current == ZoneHand
 	case "recover":
 		return ZoneHand, current == ZoneDiscard || current == ZoneFrozen
 	default:
