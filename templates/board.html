@@ -235,7 +235,7 @@
                 hx-target="#modal-root"
                 hx-swap="innerHTML">
                 {{range .ThawedPreview}}
-                <article class="pile-card pile-card-ice pile-card-ice-thawed" style="--thawed-stack-index: {{.ThawedStackIndex}}; --thawed-stack-count: {{.ThawedStackCount}}" title="{{.Title}}">
+                <article class="pile-card pile-card-ice pile-card-ice-thawed{{if .IsFoil}} pile-card-foil{{end}}" style="--thawed-stack-index: {{.ThawedStackIndex}}; --thawed-stack-count: {{.ThawedStackCount}}" title="{{.Title}}">
                     <div class="pile-card-head">
                         <div class="pile-card-title" data-full-title="{{.Title}}">{{.Title}}</div>
                         <div class="pile-card-kind-icon" title="{{.Kind}}">♨️</div>
