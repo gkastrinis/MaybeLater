@@ -20,6 +20,7 @@ func main() {
 	http.HandleFunc("/", Home)
 	http.HandleFunc("/cards", CardsBoard)
 	http.HandleFunc("/card/new", NewCardModal)
+	http.HandleFunc("/card/edit", EditCard)
 	http.HandleFunc("/cards/add", AddCard)
 	http.HandleFunc("/deck/view", ViewDeck)
 	http.HandleFunc("/deck/draw", DeckDraw)

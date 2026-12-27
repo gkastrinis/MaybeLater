@@ -1,52 +1,73 @@
+{{if not .ID}}
 <section class="modal-overlay">
     <div class="modal-backdrop"
         hx-get="/card/new?close=1"
         hx-target="#modal-root"
         hx-swap="innerHTML"></div>
 
+{{end}}
     <div class="modal-shell modal-shell-small new-card-modal">
         <form
             class="new-card-rainbow-form"
+            {{if .ID}}
+            hx-post="/card/edit?id={{.ID}}"
+            hx-on::after-request="if (event.detail.successful) { this.closest('dialog').close(); refreshInspector('/stats/view') }"
+            {{else}}
             hx-post="/cards/add"
+            hx-on::after-request="if (event.detail.successful) closeOpenModal()"
+            {{end}}
+            hx-on::response-error="this.querySelector('[role=alert]').textContent = event.detail.xhr.responseText"
             hx-target="#board"
-            hx-swap="innerHTML"
-            hx-on::after-request="document.getElementById('modal-root').innerHTML = ''">
+            hx-swap="innerHTML">
             <article class="card special-add-card new-card-rainbow-card">
                 <div class="card-head new-card-rainbow-head">
                     <input
                         class="new-card-title-input"
-                        name="title"
+                        name="title" value="{{.Title}}"
                         placeholder="???"
                         required
                         autofocus>
 
                     <select class="new-card-kind-select" name="kind">
-                        <option value="game" selected>🎮 Game</option>
-                        <option value="book">📚 Book</option>
-                        <option value="series">📺 Series</option>
-                        <option value="movie">🎬 Movie</option>
-                        <option value="misc">🧩 Misc</option>
+                        <option value="game" {{if eq .Kind "game"}}selected{{end}}>🎮 Game</option>
+                        <option value="book" {{if eq .Kind "book"}}selected{{end}}>📚 Book</option>
+                        <option value="series" {{if eq .Kind "series"}}selected{{end}}>📺 Series</option>
+                        <option value="movie" {{if eq .Kind "movie"}}selected{{end}}>🎬 Movie</option>
+                        <option value="misc" {{if eq .Kind "misc"}}selected{{end}}>🧩 Misc</option>
                     </select>
                 </div>
 
                 <div class="card-icon new-card-image-field-wrap">
                     <input
                         class="new-card-image-input"
-                        name="icon"
+                        name="icon" value="{{.ImageURL}}"
                         placeholder="Image URL (optional)">
                     <input
                         class="new-card-link-input"
-                        name="link"
+                        name="link" value="{{.Link}}"
                         placeholder="Open link URL (optional)"
                         inputmode="url">
+                    <div role="alert"></div>
                 </div>
 
                 <div class="card-actions">
+                    {{if .ID}}
+                    <button type="submit" class="edit-action">Save</button>
+                    {{else}}
                     <button type="submit" name="target_zone" value="hand" title="{{if .IsHandFull}}Hand full{{else}}Add to hand{{end}}" {{if .IsHandFull}}disabled{{end}}>✋</button>
+                    {{end}}
+                    <label class="new-card-star">
+                        <input type="checkbox" role="switch" name="is_foil" value="1" {{if .IsFoil}}checked{{end}}>
+                        ⭐ Starred
+                    </label>
+                    {{if .ID}}
+                    <button type="button" class="edit-action" onclick="this.closest('dialog').close()">Cancel</button>
+                    {{else}}
                     <button type="submit" name="target_zone" value="deck" title="Add to deck">🃏</button>
+                    {{end}}
                 </div>
             </article>
         </form>
 
     </div>
-</section>
+{{if not .ID}}</section>{{end}}

@@ -70,6 +70,11 @@ func renderBoard(w http.ResponseWriter) {
 	}
 }
 
+type cardForm struct {
+	Card
+	IsHandFull bool
+}
+
 func NewCardModal(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -86,15 +91,89 @@ func NewCardModal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := struct {
-		IsHandFull bool
-	}{
-		IsHandFull: handCount >= handLimit,
-	}
+	data := cardForm{Card: Card{Kind: "game"}, IsHandFull: handCount >= handLimit}
 
 	if err := newCardModalTemplate.Execute(w, data); err != nil {
 		log.Printf("render new card modal: %v", err)
 	}
+}
+
+func EditCard(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
+	if err != nil || id <= 0 {
+		http.Error(w, "Invalid card ID", http.StatusBadRequest)
+		return
+	}
+	var c Card
+	err = db.QueryRow(`
+ SELECT id, title, kind, icon, COALESCE(image_url, ''), COALESCE(link_url, ''), is_foil
+ FROM cards WHERE id = ? AND zone <> ?
+ `, id, ZoneBlast).Scan(&c.ID, &c.Title, &c.Kind, &c.Icon, &c.ImageURL, &c.Link, &c.IsFoil)
+	if err == sql.ErrNoRows {
+		http.Error(w, "Card not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Failed to load card", http.StatusInternalServerError)
+		return
+	}
+	normalizeCardMedia(&c)
+	if r.Method == http.MethodGet {
+		if c.ImageURL == "" && c.Icon != defaultIconForKind(c.Kind) {
+			c.ImageURL = c.Icon
+		}
+		if err := newCardModalTemplate.Execute(w, cardForm{Card: c}); err != nil {
+			log.Printf("render edit card: %v", err)
+		}
+		return
+	}
+	updated, ok := readCardForm(w, r)
+	if !ok {
+		return
+	}
+	result, err := db.Exec(`
+ UPDATE cards SET title = ?, kind = ?, icon = ?, image_url = ?, link_url = ?, is_foil = ?
+ WHERE id = ? AND zone <> ?
+ `, updated.Title, updated.Kind, updated.Icon, updated.ImageURL, updated.Link, updated.IsFoil, id, ZoneBlast)
+	if err != nil {
+		http.Error(w, "Failed to save card", http.StatusInternalServerError)
+		return
+	}
+	if n, err := result.RowsAffected(); err == nil && n == 0 {
+		http.Error(w, "Card not found", http.StatusNotFound)
+		return
+	}
+	renderBoard(w)
+}
+
+func readCardForm(w http.ResponseWriter, r *http.Request) (Card, bool) {
+	c := Card{
+		Title:  strings.TrimSpace(r.PostFormValue("title")),
+		Kind:   normalizeKind(r.PostFormValue("kind")),
+		Icon:   strings.TrimSpace(r.PostFormValue("icon")),
+		Link:   strings.TrimSpace(r.PostFormValue("link")),
+		IsFoil: r.PostFormValue("is_foil") == "1",
+	}
+	if c.Title == "" || c.Kind == "" {
+		http.Error(w, "Title and kind are required", http.StatusBadRequest)
+		return c, false
+	}
+	if c.Link != "" && !looksLikeExternalURL(c.Link) {
+		http.Error(w, "Link must be a valid HTTP/HTTPS URL", http.StatusBadRequest)
+		return c, false
+	}
+	if looksLikeImageURL(c.Icon) {
+		c.ImageURL = c.Icon
+		c.Icon = ""
+	}
+	if c.Icon == "" {
+		c.Icon = defaultIconForKind(c.Kind)
+	}
+	return c, true
 }
 
 func AddCard(w http.ResponseWriter, r *http.Request) {
@@ -103,26 +182,12 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	title := strings.TrimSpace(r.FormValue("title"))
-	kind := normalizeKind(r.FormValue("kind"))
-	iconInput := strings.TrimSpace(r.FormValue("icon"))
-	linkInput := strings.TrimSpace(r.FormValue("link"))
-	icon := iconInput
-	imageURL := ""
-	linkURL := ""
+	c, ok := readCardForm(w, r)
+	if !ok {
+		return
+	}
 	targetZone := ZoneDeck
 	targetZoneValue := strings.ToLower(strings.TrimSpace(r.FormValue("target_zone")))
-
-	if title == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
-		return
-	}
-
-	if kind == "" {
-		http.Error(w, "Kind is required", http.StatusBadRequest)
-		return
-	}
-
 	if targetZoneValue == string(ZoneHand) {
 		targetZone = ZoneHand
 	}
@@ -139,24 +204,7 @@ func AddCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if looksLikeImageURL(iconInput) {
-		imageURL = iconInput
-		icon = ""
-	}
-
-	if linkInput != "" {
-		if !looksLikeExternalURL(linkInput) {
-			http.Error(w, "Link must be a valid HTTP/HTTPS URL", http.StatusBadRequest)
-			return
-		}
-		linkURL = linkInput
-	}
-
-	if icon == "" {
-		icon = defaultIconForKind(kind)
-	}
-
-	err := insertCardToZone(title, kind, icon, imageURL, linkURL, targetZone)
+	err := insertCardToZone(c.Title, c.Kind, c.Icon, c.ImageURL, c.Link, targetZone, c.IsFoil)
 	if err != nil {
 		http.Error(w, "Failed to add card", http.StatusInternalServerError)
 		log.Printf("insert card: %v", err)
@@ -185,7 +233,7 @@ func AddBlastCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := insertCardToZone(title, "misc", "💥", "", "", ZoneBlast)
+	err := insertCardToZone(title, "misc", "💥", "", "", ZoneBlast, false)
 	if err != nil {
 		http.Error(w, "Failed to add blast card", http.StatusInternalServerError)
 		log.Printf("insert blast card: %v", err)
@@ -1063,17 +1111,17 @@ func placeholderPositions(usedSlots, limit int) []int {
 	return positions
 }
 
-func insertCardToZone(title, kind, icon, imageURL, linkURL string, zone Zone) error {
+func insertCardToZone(title, kind, icon, imageURL, linkURL string, zone Zone, isFoil bool) error {
 	if zone == "" {
 		zone = ZoneDeck
 	}
 
 	_, err := db.Exec(`
-		INSERT INTO cards(title, kind, icon, image_url, link_url, zone, pile_index)
-		SELECT ?, ?, ?, ?, ?, ?, COALESCE(MAX(pile_index), 0) + 1
+		INSERT INTO cards(title, kind, icon, image_url, link_url, zone, is_foil, pile_index)
+		SELECT ?, ?, ?, ?, ?, ?, ?, COALESCE(MAX(pile_index), 0) + 1
 		FROM cards
 		WHERE zone = ?
-	`, title, kind, icon, imageURL, linkURL, zone, zone)
+	`, title, kind, icon, imageURL, linkURL, zone, isFoil, zone)
 	return err
 }
 

@@ -54,15 +54,6 @@
                     <input type="hidden" name="action" value="recover">
                     <button class="ghost" type="submit" title="{{if $.IsHandFull}}Hand full{{else}}Return to hand{{end}}" {{if $.IsHandFull}}disabled{{end}}>✋</button>
                 </form>
-                <form
-                    hx-post="/card/move"
-                    hx-target="#board"
-                    hx-swap="innerHTML"
-                    hx-on::after-request="refreshInspector('/discard/view')">
-                    <input type="hidden" name="id" value="{{.ID}}">
-                    <input type="hidden" name="action" value="redeck">
-                    <button class="ghost" type="submit" title="Return to deck">🃏</button>
-                </form>
             </div>
         </article>
         {{else}}
